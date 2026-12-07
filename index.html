@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Meu Treino — Controle de Academia</title>
 
-  <!-- Tailwind CSS via CDN para estilização responsiva e rápida -->
+  <!-- Tailwind CSS via CDN para layout responsivo e rápido -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Fonte Inter para leitura limpa sob luz de academia -->
+  <!-- Fonte Inter para leitura clara sob luz de academia -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -77,7 +77,7 @@
       scrollbar-width: none;
     }
 
-    /* Contorno/sombra cinza escuro para legibilidade em fundos ou destaques rosa claro */
+    /* Contorno e sombra cinza escuro para manter alto contraste com rosa claro */
     .text-outline-dark {
       text-shadow:
         -1px -1px 0 #141519,
@@ -118,12 +118,23 @@
         </div>
         <div>
           <h1 class="text-base font-extrabold tracking-tight text-accent-400 text-outline-dark leading-none">Meu Treino</h1>
-          <p class="text-[11px] text-zinc-400 mt-0.5">Offline • 100% no seu aparelho</p>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Offline • Histórico de fichas salvo no aparelho</p>
         </div>
       </div>
 
-      <!-- Botão de Backup / Cópia de Segurança -->
+      <!-- Botões Histórico de Fichas e Backup -->
       <div class="flex items-center gap-2">
+        <button
+          id="btnOpenHistoryModal"
+          type="button"
+          class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 hover:border-accent-400/40 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition"
+          title="Ver todas as fichas salvas (ativas e arquivadas)"
+          aria-label="Fichas de Treino"
+        >
+          <span>Fichas</span>
+          <span id="historyTotalBadge" class="px-1.5 py-0.5 rounded-md bg-surface-950 text-accent-400 text-[10px] font-extrabold border border-surface-700">1</span>
+        </button>
+
         <button
           id="btnOpenBackupModal"
           type="button"
@@ -140,12 +151,12 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- SELETOR DE FICHAS NO CABEÇALHO (VERDE = CONCLUÍDA / CINZA = PENDENTE) -->
+    <!-- SELETOR DE TREINOS DA FICHA SELECIONADA                             -->
     <!-- =================================================================== -->
     <div class="max-w-xl mx-auto mt-3">
       <div class="flex items-center justify-between text-[11px] mb-1.5 px-0.5">
-        <span class="text-zinc-400 font-medium">Toque na ficha para treinar:</span>
-        <span id="weeklyProgressLabel" class="font-semibold text-zinc-300">Semana atual: 0/0 concluídas</span>
+        <span id="workoutTabsCaption" class="text-zinc-400 font-medium truncate">Treinos da ficha: toque para alternar</span>
+        <span id="weeklyProgressLabel" class="font-semibold text-zinc-300 shrink-0 ml-2">Semana atual: 0/0 concluídos</span>
       </div>
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="workoutTabsContainer">
         <!-- Renderizado dinamicamente via JS -->
@@ -154,27 +165,31 @@
   </header>
 
   <!-- ===================================================================== -->
-  <!-- CONTEÚDO PRINCIPAL: FICHA ATIVA E EXERCÍCIOS                          -->
+  <!-- CONTEÚDO PRINCIPAL: FICHA ATIVA, TREINO SELECIONADO E EXERCÍCIOS     -->
   <!-- ===================================================================== -->
   <main class="max-w-xl mx-auto px-4 pt-4">
 
-    <!-- Painel da Ficha Selecionada + Botão Concluir na Semana + Auto-Descanso -->
+    <!-- Painel da Ficha Selecionada + Treino Ativo + Concluir na Semana -->
     <div id="workoutHeaderBar" class="mb-4 p-3.5 rounded-2xl bg-surface-900 border border-surface-700/90 space-y-3">
       <div class="flex items-start justify-between gap-2">
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[11px] uppercase tracking-wider font-bold text-accent-500 text-outline-charcoal">Ficha Selecionada</span>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] uppercase tracking-wider font-bold text-accent-500 text-outline-charcoal">Ficha:</span>
+            <span id="activeSheetNameBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-surface-800 text-accent-400 border border-surface-700 truncate max-w-[200px]">
+              Atual
+            </span>
             <span id="activeWorkoutWeekBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-800 text-zinc-400 border border-surface-700">
               Pendente na semana
             </span>
           </div>
-          <div class="flex items-center gap-2 mt-1">
-            <h2 id="activeWorkoutTitle" class="text-lg font-extrabold text-white">Treino A</h2>
+          <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+            <span class="text-xs font-semibold text-zinc-400">Treino:</span>
+            <h2 id="activeWorkoutTitle" class="text-lg font-extrabold text-white">Posterior + Quadríceps</h2>
             <button
               id="btnRenameActiveWorkout"
               type="button"
               class="text-xs text-zinc-400 hover:text-accent-400 px-2 py-1 rounded-lg hover:bg-surface-800 transition"
-              title="Renomear ficha"
+              title="Renomear treino"
             >
               ✎ Renomear
             </button>
@@ -182,11 +197,12 @@
               id="btnDeleteActiveWorkout"
               type="button"
               class="text-xs text-zinc-500 hover:text-red-400 px-2 py-1 rounded-lg hover:bg-red-500/10 transition"
-              title="Excluir esta ficha"
+              title="Excluir este treino da ficha"
             >
               Excluir
             </button>
           </div>
+          <p id="activeWorkoutLastUsedBadge" class="text-[10px] text-zinc-500 mt-0.5"></p>
         </div>
 
         <!-- Toggle Auto-Iniciar Descanso ao Salvar Série -->
@@ -197,7 +213,7 @@
         </label>
       </div>
 
-      <!-- Botão Principal de Conclusão da Ficha na Semana -->
+      <!-- Botão Principal de Conclusão do Treino na Semana -->
       <button
         id="btnToggleWorkoutWeekDone"
         type="button"
@@ -208,12 +224,12 @@
       </button>
     </div>
 
-    <!-- Lista de Exercícios da Ficha Ativa -->
+    <!-- Lista de Exercícios do Treino Ativo -->
     <div id="exercisesList" class="space-y-4">
       <!-- Cards de exercícios renderizados via JS -->
     </div>
 
-    <!-- Botão Grande para Adicionar Novo Exercício na Ficha -->
+    <!-- Botão Grande para Adicionar Novo Exercício no Treino -->
     <button
       id="btnOpenAddExercise"
       type="button"
@@ -222,109 +238,139 @@
       <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-accent-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
         <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
       </svg>
-      Adicionar Exercício nesta Ficha
+      Adicionar Exercício neste Treino
     </button>
 
   </main>
 
   <!-- ===================================================================== -->
-  <!-- CRONÔMETRO DE DESCANSO FIXO NA BARRA INFERIOR                         -->
+  <!-- BARRA FIXA INFERIOR: CRONÔMETRO DE DESCANSO                           -->
   <!-- ===================================================================== -->
-  <section
-    id="restTimerBar"
-    class="fixed bottom-0 left-0 right-0 z-40 bg-surface-900/95 backdrop-blur-lg border-t-2 border-surface-700 px-3 pt-2.5 pb-3 shadow-2xl transition-colors"
-    aria-label="Cronômetro de descanso"
-  >
-    <div class="max-w-xl mx-auto">
-      <!-- Linha Superior: Display Gigante + Controles Principais -->
+  <div class="fixed bottom-0 inset-x-0 z-40 px-3 pb-3 pt-1 pointer-events-none">
+    <div
+      id="restTimerBar"
+      class="pointer-events-auto max-w-xl mx-auto rounded-2xl bg-surface-900/95 backdrop-blur-md border border-surface-700 p-3 shadow-2xl space-y-2.5 transition-colors"
+    >
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="timerStatusDot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
           <div>
-            <div class="flex items-center gap-1.5">
-              <span id="timerStatusDot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
-              <span id="timerStatusLabel" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Descanso</span>
-            </div>
-            <div id="timerDisplay" class="text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight text-white leading-none mt-0.5">
-              01:30
-            </div>
+            <span id="timerStatusLabel" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 block leading-none">Descanso</span>
+            <span id="timerDisplay" class="text-2xl font-black tracking-tight text-white tabular-nums leading-tight">01:30</span>
           </div>
         </div>
 
-        <!-- Botões de Ajuste Rápido e Play/Pause/Zerar -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1.5">
           <button
             id="btnTimerMinus15"
             type="button"
-            class="px-2.5 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-bold text-zinc-200 transition"
+            class="px-2.5 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-zinc-300 font-bold text-xs transition"
+            title="Diminuir 15 segundos"
           >
             -15s
           </button>
-
           <button
             id="btnTimerPlus15"
             type="button"
-            class="px-2.5 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-bold text-zinc-200 transition"
+            class="px-2.5 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-zinc-300 font-bold text-xs transition"
+            title="Adicionar 15 segundos"
           >
             +15s
           </button>
-
           <button
             id="btnTimerToggle"
             type="button"
-            class="px-4 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 active:scale-95 border border-accent-400 text-[#141519] font-extrabold text-sm flex items-center gap-1.5 shadow-lg shadow-accent-500/20 transition"
+            class="px-3.5 py-2 rounded-xl bg-accent-500 hover:bg-accent-600 active:scale-95 border border-accent-400 text-[#141519] font-extrabold text-xs flex items-center gap-1.5 transition"
           >
             <span id="timerToggleIcon">▶</span>
             <span id="timerToggleText">Iniciar</span>
           </button>
-
           <button
             id="btnTimerReset"
             type="button"
-            class="p-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-zinc-300 transition"
-            title="Zerar cronômetro"
-            aria-label="Zerar cronômetro"
+            class="px-2.5 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-zinc-300 font-bold text-xs transition"
+            title="Reiniciar cronômetro"
+            aria-label="Reiniciar cronômetro"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
-            </svg>
+            ↺
           </button>
         </div>
       </div>
 
-      <!-- Linha Inferior: Atalhos Rápidos de Tempo (45s, 60s, 90s, 120s) -->
-      <div class="grid grid-cols-4 gap-1.5 mt-2">
-        <button type="button" data-preset="45" class="timer-preset py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-semibold text-zinc-300 transition">45s</button>
-        <button type="button" data-preset="60" class="timer-preset py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-semibold text-zinc-300 transition">60s</button>
-        <button type="button" data-preset="90" class="timer-preset py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-semibold text-zinc-300 transition">90s</button>
-        <button type="button" data-preset="120" class="timer-preset py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-semibold text-zinc-300 transition">120s</button>
+      <div class="flex items-center justify-between gap-1.5">
+        <span class="text-[10px] text-zinc-500 font-semibold uppercase tracking-wider">Atalhos:</span>
+        <div class="flex items-center gap-1.5 flex-1 justify-end">
+          <button type="button" class="timer-preset px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-700 text-[11px] font-bold text-zinc-300 transition" data-preset="45">45s</button>
+          <button type="button" class="timer-preset px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-700 text-[11px] font-bold text-zinc-300 transition" data-preset="60">60s</button>
+          <button type="button" class="timer-preset px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-700 text-[11px] font-bold text-zinc-300 transition" data-preset="90">90s</button>
+          <button type="button" class="timer-preset px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-700 text-[11px] font-bold text-zinc-300 transition" data-preset="120">2m</button>
+        </div>
       </div>
     </div>
-  </section>
+  </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 1: CRIAR OU RENOMEAR FICHA DE TREINO                            -->
+  <!-- MODAL 0: LISTA DE FICHAS (SOMENTE FICHAS — ATIVAS E ARQUIVADAS)      -->
+  <!-- ===================================================================== -->
+  <div id="modalHistory" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl bg-surface-900 border border-surface-700 p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-surface-700">
+        <div>
+          <h3 class="text-lg font-bold text-white">Minhas Fichas</h3>
+          <p class="text-xs text-zinc-400">Escolha uma ficha para ver seus treinos nas abas</p>
+        </div>
+        <button type="button" class="close-modal p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-surface-800">✕</button>
+      </div>
+
+      <div id="historyWorkoutsList" class="mt-3 space-y-2.5 overflow-y-auto pr-1 flex-1">
+        <!-- Preenchido via JS apenas com os cards das FICHAS -->
+      </div>
+
+      <div class="pt-3 mt-3 border-t border-surface-700 flex gap-2">
+        <button type="button" id="btnHistoryNewWorkout" class="flex-1 py-3 rounded-xl bg-accent-500 hover:bg-accent-600 border border-accent-400 text-[#141519] font-extrabold text-sm">
+          + Nova Ficha
+        </button>
+        <button type="button" class="close-modal px-4 py-3 rounded-xl bg-surface-800 text-zinc-300 font-semibold text-sm">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: CRIAR/RENOMEAR FICHA OU CRIAR/RENOMEAR TREINO                -->
   <!-- ===================================================================== -->
   <div id="modalWorkout" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
     <div class="w-full max-w-md rounded-2xl bg-surface-900 border border-surface-700 p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 id="modalWorkoutTitle" class="text-lg font-bold text-white">Nova Ficha de Treino</h3>
+        <h3 id="modalWorkoutTitle" class="text-lg font-bold text-white">Nova Ficha</h3>
         <button type="button" class="close-modal p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-surface-800">✕</button>
       </div>
       <form id="formWorkout" class="space-y-4">
-        <input type="hidden" id="inputEditWorkoutId" />
+        <input type="hidden" id="inputFormMode" value="create-sheet" />
+        <input type="hidden" id="inputEditTargetId" />
         <div>
-          <label for="inputWorkoutName" class="block text-xs font-semibold text-zinc-300 mb-1.5">Nome da Ficha</label>
+          <label id="labelWorkoutInput" for="inputWorkoutName" class="block text-xs font-semibold text-zinc-300 mb-1.5">Nome da Ficha</label>
           <input
             type="text"
             id="inputWorkoutName"
-            placeholder="Ex.: Treino D - Glúteos e Posterior"
+            placeholder="Ex.: Ficha Jan/2027 - Hipertrofia"
             required
+            class="w-full px-3.5 py-3 rounded-xl bg-surface-800 border border-surface-700 text-white placeholder-zinc-500 focus:outline-none focus:border-accent-400 text-sm"
+          />
+        </div>
+        <div id="sheetPeriodField">
+          <label for="inputSheetPeriod" class="block text-xs font-semibold text-zinc-300 mb-1.5">Período / Referência</label>
+          <input
+            type="text"
+            id="inputSheetPeriod"
+            placeholder="Ex.: Dez/2026 ou 12/2026"
             class="w-full px-3.5 py-3 rounded-xl bg-surface-800 border border-surface-700 text-white placeholder-zinc-500 focus:outline-none focus:border-accent-400 text-sm"
           />
         </div>
         <div class="flex gap-2 pt-1">
           <button type="button" class="close-modal flex-1 py-3 rounded-xl bg-surface-800 text-zinc-300 font-semibold text-sm">Cancelar</button>
-          <button type="submit" id="btnSubmitWorkout" class="flex-1 py-3 rounded-xl bg-accent-500 hover:bg-accent-600 border border-accent-400 text-[#141519] font-extrabold text-sm">Salvar Ficha</button>
+          <button type="submit" id="btnSubmitWorkout" class="flex-1 py-3 rounded-xl bg-accent-500 hover:bg-accent-600 border border-accent-400 text-[#141519] font-extrabold text-sm">Salvar</button>
         </div>
       </form>
     </div>
@@ -407,13 +453,13 @@
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-lg font-bold text-white">Backup (Cópia de Segurança)</h3>
-          <p class="text-xs text-accent-400 text-outline-charcoal">Seus treinos já salvam sozinhos neste aparelho</p>
+          <p class="text-xs text-accent-400 text-outline-charcoal">Seus treinos e fichas antigas salvam sozinhos neste aparelho</p>
         </div>
         <button type="button" class="close-modal p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-surface-800">✕</button>
       </div>
 
       <div class="p-3.5 rounded-xl bg-surface-800 border border-surface-700 text-xs text-zinc-200 leading-relaxed">
-        Salva todas as suas fichas, exercícios, registros de peso/repetições, anotações e conclusões semanais em um único arquivo para guardar ou transferir de celular.
+        Salva todas as suas fichas (ativas e arquivadas), exercícios, registros de peso/repetições, anotações e conclusões semanais em um único arquivo para guardar ou transferir de aparelho.
       </div>
 
       <div class="space-y-2.5">
@@ -437,7 +483,7 @@
           type="button"
           class="w-full py-3 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-semibold text-xs transition"
         >
-          Restaurar Dados de Exemplo (Apagar Tudo)
+          Restaurar Ficha Padrão (Apagar Alterações)
         </button>
       </div>
     </div>
@@ -475,11 +521,15 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'meu_treino_app_v1';
+      const STORAGE_KEY = 'meu_treino_app_v2';
 
       // ===================================================================
-      // 1. UTILITÁRIOS DE SEGURANÇA, FORMATAÇÃO E FEEDBACK
+      // 1. UTILITÁRIOS GERAIS (ID, HTML ESCAPE, DATAS, TOAST E CONFIRMAÇÃO)
       // ===================================================================
+      function generateId(prefix = 'id') {
+        return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      }
+
       function escapeHtml(value) {
         if (value === null || value === undefined) return '';
         return String(value)
@@ -490,185 +540,38 @@
           .replace(/'/g, '&#39;');
       }
 
-      function generateId(prefix = 'id') {
-        return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      }
-
-      function formatDateTime(isoString) {
-        if (!isoString) return '';
-        const d = new Date(isoString);
+      function formatShortDate(isoStr) {
+        if (!isoStr) return '';
+        const d = new Date(isoStr);
         if (isNaN(d.getTime())) return '';
-        const day = String(d.getDate()).padStart(2, '0');
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const hours = String(d.getHours()).padStart(2, '0');
-        const minutes = String(d.getMinutes()).padStart(2, '0');
-        return `${day}/${month} às ${hours}:${minutes}`;
+        return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
       }
 
-      function isToday(isoString) {
-        if (!isoString) return false;
-        const d = new Date(isoString);
+      function formatDateTime(isoStr) {
+        if (!isoStr) return '';
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return '';
+        const datePart = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+        const timePart = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        return `${datePart} às ${timePart}`;
+      }
+
+      function isToday(isoStr) {
+        if (!isoStr) return false;
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return false;
         const now = new Date();
         return (
-          d.getDate() === now.getDate() &&
+          d.getFullYear() === now.getFullYear() &&
           d.getMonth() === now.getMonth() &&
-          d.getFullYear() === now.getFullYear()
+          d.getDate() === now.getDate()
         );
       }
 
-      let toastTimeout = null;
-      function showToast(message, icon = '✓') {
-        const toast = document.getElementById('toastNotification');
-        const iconEl = document.getElementById('toastIcon');
-        const textEl = document.getElementById('toastText');
-        if (!toast || !iconEl || !textEl) return;
-
-        iconEl.textContent = icon;
-        textEl.textContent = message;
-        toast.classList.remove('opacity-0', '-translate-y-2');
-        toast.classList.add('opacity-100', 'translate-y-0');
-
-        clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => {
-          toast.classList.remove('opacity-100', 'translate-y-0');
-          toast.classList.add('opacity-0', '-translate-y-2');
-        }, 2300);
-      }
-
-      function askConfirm(title, message) {
-        return new Promise((resolve) => {
-          const modal = document.getElementById('modalConfirm');
-          const titleEl = document.getElementById('confirmTitle');
-          const msgEl = document.getElementById('confirmMessage');
-          const btnCancel = document.getElementById('btnConfirmCancel');
-          const btnOk = document.getElementById('btnConfirmOk');
-
-          titleEl.textContent = title;
-          msgEl.textContent = message;
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-
-          function cleanup(result) {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            btnCancel.removeEventListener('click', onCancel);
-            btnOk.removeEventListener('click', onOk);
-            resolve(result);
-          }
-
-          function onCancel() { cleanup(false); }
-          function onOk() { cleanup(true); }
-
-          btnCancel.addEventListener('click', onCancel);
-          btnOk.addEventListener('click', onOk);
-        });
-      }
-
-      // ===================================================================
-      // 2. DADOS INICIAIS DE EXEMPLO (PARA TESTAR IMEDIATAMENTE)
-      // ===================================================================
-      function createDefaultState() {
-        const now = new Date();
-        const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-
-        return {
-          activeWorkoutId: 'treino-a',
-          autoStartRest: true,
-          workouts: [
-            {
-              id: 'treino-a',
-              name: 'Treino A',
-              completions: [],
-              exercises: [
-                {
-                  id: 'ex-1',
-                  name: 'Agachamento Frontal',
-                  targetSets: 4,
-                  targetReps: '8-10',
-                  restSeconds: 90,
-                  note: 'Manter cotovelos altos e descer controlando 2s.',
-                  history: [
-                    { id: 's-101', weight: 40, reps: 10, date: yesterday },
-                    { id: 's-102', weight: 45, reps: 8, date: yesterday }
-                  ]
-                },
-                {
-                  id: 'ex-2',
-                  name: 'Supino Inclinado com Halteres',
-                  targetSets: 4,
-                  targetReps: '8-12',
-                  restSeconds: 90,
-                  note: 'Banco no furo 3. Escápulas bem encaixadas.',
-                  history: [
-                    { id: 's-201', weight: 16, reps: 10, date: yesterday }
-                  ]
-                },
-                {
-                  id: 'ex-3',
-                  name: 'Remada Curvada',
-                  targetSets: 3,
-                  targetReps: '10-12',
-                  restSeconds: 60,
-                  note: 'Pegada pronada, puxar em direção ao umbigo.',
-                  history: [
-                    { id: 's-301', weight: 30, reps: 12, date: yesterday }
-                  ]
-                }
-              ]
-            },
-            {
-              id: 'treino-b',
-              name: 'Treino B',
-              completions: [],
-              exercises: [
-                {
-                  id: 'ex-4',
-                  name: 'Levantamento Terra Romeno (RDL)',
-                  targetSets: 4,
-                  targetReps: '8-10',
-                  restSeconds: 120,
-                  note: 'Joelho semi-flexionado, sentir alongar posterior.',
-                  history: []
-                },
-                {
-                  id: 'ex-5',
-                  name: 'Puxada Alta na Polia',
-                  targetSets: 4,
-                  targetReps: '10-12',
-                  restSeconds: 75,
-                  note: 'Peito aberto, puxar barra até a parte superior do peito.',
-                  history: []
-                }
-              ]
-            },
-            {
-              id: 'treino-c',
-              name: 'Treino C',
-              completions: [],
-              exercises: [
-                {
-                  id: 'ex-6',
-                  name: 'Desenvolvimento com Halteres',
-                  targetSets: 4,
-                  targetReps: '8-12',
-                  restSeconds: 90,
-                  note: 'Banco a 80°, não bater os halteres no topo.',
-                  history: []
-                }
-              ]
-            }
-          ]
-        };
-      }
-
-      // ===================================================================
-      // 3. LÓGICA DE CALENDÁRIO SEMANAL (SEGUNDA A DOMINGO)
-      // ===================================================================
       function getCurrentWeekStart(referenceDate = new Date()) {
         const d = new Date(referenceDate);
         d.setHours(0, 0, 0, 0);
-        // getDay(): 0 = Domingo, 1 = Segunda, ..., 6 = Sábado
-        const day = d.getDay();
+        const day = d.getDay(); // 0 = Domingo, 1 = Segunda ... 6 = Sábado
         const diffToMonday = day === 0 ? -6 : 1 - day;
         d.setDate(d.getDate() + diffToMonday);
         return d;
@@ -678,7 +581,348 @@
         const start = getCurrentWeekStart(referenceDate);
         const end = new Date(start);
         end.setDate(start.getDate() + 7);
-        return end; // Início da próxima segunda-feira (exclusivo)
+        return end;
+      }
+
+      let toastTimer = null;
+      function showToast(message, icon = '✓') {
+        const toast = document.getElementById('toastNotification');
+        const iconEl = document.getElementById('toastIcon');
+        const textEl = document.getElementById('toastText');
+        if (!toast || !iconEl || !textEl) return;
+
+        iconEl.textContent = icon;
+        textEl.textContent = message;
+        toast.classList.remove('opacity-0', 'pointer-events-none');
+        toast.classList.add('opacity-100');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0', 'pointer-events-none');
+        }, 2600);
+      }
+
+      function askConfirm(title, message) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('modalConfirm');
+          const titleEl = document.getElementById('confirmTitle');
+          const msgEl = document.getElementById('confirmMessage');
+          const btnOk = document.getElementById('btnConfirmOk');
+          const btnCancel = document.getElementById('btnConfirmCancel');
+
+          titleEl.textContent = title;
+          msgEl.textContent = message;
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+
+          function cleanup(result) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            btnOk.removeEventListener('click', onOk);
+            btnCancel.removeEventListener('click', onCancel);
+            resolve(result);
+          }
+
+          function onOk() { cleanup(true); }
+          function onCancel() { cleanup(false); }
+
+          btnOk.addEventListener('click', onOk);
+          btnCancel.addEventListener('click', onCancel);
+        });
+      }
+
+      // ===================================================================
+      // 2. FICHA INICIAL ("Atual") COM OS TREINOS POR GRUPO MUSCULAR
+      // ===================================================================
+      function makeExercise(id, name, reps, weight, restSeconds = 90) {
+        const hasInitialRecord = typeof weight === 'number' && typeof reps === 'number';
+        const initialDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+        return {
+          id,
+          name,
+          targetSets: 4,
+          targetReps: hasInitialRecord ? String(reps) : '8-12',
+          restSeconds,
+          note: '',
+          history: hasInitialRecord
+            ? [{ id: `${id}-init`, weight, reps, date: initialDate }]
+            : []
+        };
+      }
+
+      function createDefaultState() {
+        const nowIso = new Date().toISOString();
+
+        return {
+          activeSheetId: 'ficha-atual',
+          autoStartRest: true,
+          sheets: [
+            {
+              id: 'ficha-atual',
+              name: 'Atual',
+              period: 'Semanal',
+              archived: false,
+              lastOpenedAt: nowIso,
+              activeSessionId: 'treino-segunda',
+              sessions: [
+                {
+                  id: 'treino-segunda',
+                  name: 'Posterior + Quadríceps',
+                  lastOpenedAt: nowIso,
+                  completions: [],
+                  exercises: [
+                    makeExercise('seg-1', 'Stiff com barra livre', 10, 25, 90),
+                    makeExercise('seg-2', 'Agachamento hack', 10, 30, 90),
+                    makeExercise('seg-3', 'Leg press 45º', 6, 120, 120),
+                    makeExercise('seg-4', 'Cadeira flexora', 6, 70, 90),
+                    makeExercise('seg-5', 'Cadeira extensora', 10, 75, 90),
+                    makeExercise('seg-6', 'Cadeira adutora', 10, 40, 60)
+                  ]
+                },
+                {
+                  id: 'treino-terca',
+                  name: 'Superior (Foco em Ombro)',
+                  lastOpenedAt: null,
+                  completions: [],
+                  exercises: [
+                    makeExercise('ter-1', 'Elevação lateral na polia', 8, 5, 60),
+                    makeExercise('ter-2', 'Elevação lateral halter em pé', 10, 5, 60),
+                    makeExercise('ter-3', 'Voador', 10, 20, 75),
+                    makeExercise('ter-4', 'Elevação frontal polia', 8, 15, 60),
+                    makeExercise('ter-5', 'Abdominal máquina', 10, 35, 60)
+                  ]
+                },
+                {
+                  id: 'treino-quinta',
+                  name: 'Quadríceps + Glúteos',
+                  lastOpenedAt: null,
+                  completions: [],
+                  exercises: [
+                    makeExercise('qui-1', 'Elevação pélvica máquina', 10, 90, 90),
+                    makeExercise('qui-2', 'Terra sumô livre', 10, 35, 120),
+                    makeExercise('qui-3', 'Agachamento hack', 10, 30, 90),
+                    makeExercise('qui-4', 'Leg press 180º', 12, 90, 90),
+                    makeExercise('qui-5', 'Cadeira extensora', 10, 75, 90),
+                    makeExercise('qui-6', 'Mesa flexora', 7, 50, 90)
+                  ]
+                },
+                {
+                  id: 'treino-sexta',
+                  name: 'Superior (Foco em Dorsal)',
+                  lastOpenedAt: null,
+                  completions: [],
+                  exercises: [
+                    makeExercise('sex-1', 'Remada cavalinho', 8, 25, 90),
+                    makeExercise('sex-2', 'Puxador triângulo frente', 10, 40, 90),
+                    makeExercise('sex-3', 'Remada articulada fechada', null, null, 90),
+                    makeExercise('sex-4', 'Crucifixo inverso', null, null, 60),
+                    makeExercise('sex-5', 'Bíceps rosca', null, null, 60),
+                    makeExercise('sex-6', 'Abdominal máquina', 10, 35, 60)
+                  ]
+                },
+                {
+                  id: 'treino-sabado',
+                  name: 'Glúteo + Posteriores',
+                  lastOpenedAt: null,
+                  completions: [],
+                  exercises: [
+                    makeExercise('sab-1', 'Cadeira abdutora', 10, 60, 60),
+                    makeExercise('sab-2', 'Agachamento búlgaro', 8, 30, 90),
+                    makeExercise('sab-3', 'RDL (Romanian Deadlift)', 12, 30, 90),
+                    makeExercise('sab-4', 'Abdução de quadril com pé atrás', 12, 20, 60),
+                    makeExercise('sab-5', 'Glúteo na polia (coice)', null, null, 60),
+                    makeExercise('sab-6', 'Banco romano', null, null, 60)
+                  ]
+                }
+              ]
+            }
+          ]
+        };
+      }
+
+      // ===================================================================
+      // 3. ESTADO GLOBAL, NORMALIZAÇÃO E PERSISTÊNCIA
+      // ===================================================================
+      function countSessionSets(session) {
+        if (!session || !Array.isArray(session.exercises)) return 0;
+        return session.exercises.reduce((acc, ex) => {
+          return acc + (Array.isArray(ex.history) ? ex.history.length : 0);
+        }, 0);
+      }
+
+      function countSheetSets(sheet) {
+        if (!sheet || !Array.isArray(sheet.sessions)) return 0;
+        return sheet.sessions.reduce((acc, s) => acc + countSessionSets(s), 0);
+      }
+
+      function pickMostRecentSheetId(sheets) {
+        if (!sheets.length) return null;
+        const activeList = sheets.filter(s => !s.archived);
+        const pool = activeList.length ? activeList : sheets;
+
+        const sorted = [...pool].sort((a, b) => {
+          const ta = a.lastOpenedAt ? new Date(a.lastOpenedAt).getTime() : 0;
+          const tb = b.lastOpenedAt ? new Date(b.lastOpenedAt).getTime() : 0;
+          return tb - ta;
+        });
+
+        return (sorted[0] && sorted[0].lastOpenedAt) ? sorted[0].id : pool[0].id;
+      }
+
+      function pickMostRecentSessionId(sessions) {
+        if (!Array.isArray(sessions) || !sessions.length) return null;
+        const sorted = [...sessions].sort((a, b) => {
+          const ta = a.lastOpenedAt ? new Date(a.lastOpenedAt).getTime() : 0;
+          const tb = b.lastOpenedAt ? new Date(b.lastOpenedAt).getTime() : 0;
+          return tb - ta;
+        });
+        return (sorted[0] && sorted[0].lastOpenedAt) ? sorted[0].id : sessions[0].id;
+      }
+
+      function normalizeState(rawState) {
+        if (!rawState || typeof rawState !== 'object') {
+          return createDefaultState();
+        }
+
+        // Compatibilidade com backups antigos que usavam `workouts` no nível raiz
+        let rawSheets = Array.isArray(rawState.sheets) ? rawState.sheets : null;
+        if (!rawSheets && Array.isArray(rawState.workouts)) {
+          rawSheets = [
+            {
+              id: 'ficha-atual',
+              name: 'Atual',
+              period: formatShortDate(new Date().toISOString()),
+              archived: false,
+              lastOpenedAt: new Date().toISOString(),
+              activeSessionId: rawState.activeWorkoutId || null,
+              sessions: rawState.workouts
+            }
+          ];
+        }
+
+        const sheets = (rawSheets && rawSheets.length ? rawSheets : createDefaultState().sheets).map((sh) => {
+          const sessions = Array.isArray(sh.sessions) ? sh.sessions.map((sess) => ({
+            id: sess.id || generateId('treino'),
+            name: sess.name || 'Treino',
+            lastOpenedAt: sess.lastOpenedAt || null,
+            completions: Array.isArray(sess.completions) ? sess.completions : [],
+            exercises: Array.isArray(sess.exercises) ? sess.exercises : []
+          })) : [];
+
+          const fallbackSessionId = pickMostRecentSessionId(sessions);
+          const activeSessionId = sessions.some(s => s.id === sh.activeSessionId)
+            ? sh.activeSessionId
+            : fallbackSessionId;
+
+          return {
+            id: sh.id || generateId('ficha'),
+            name: sh.name || 'Ficha de Treino',
+            period: sh.period || '',
+            archived: !!sh.archived,
+            lastOpenedAt: sh.lastOpenedAt || null,
+            activeSessionId,
+            sessions
+          };
+        });
+
+        const preferredSheetId = rawState.activeSheetId || rawState.activeWorkoutId;
+        const activeSheetId = sheets.some(s => s.id === preferredSheetId)
+          ? preferredSheetId
+          : pickMostRecentSheetId(sheets);
+
+        return {
+          activeSheetId,
+          autoStartRest: rawState.autoStartRest !== undefined ? !!rawState.autoStartRest : true,
+          sheets
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const initial = createDefaultState();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+            return initial;
+          }
+          return normalizeState(JSON.parse(raw));
+        } catch (err) {
+          console.error('Erro ao ler dados salvos:', err);
+          return createDefaultState();
+        }
+      }
+
+      let appState = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          showToast('Erro ao salvar no navegador', '⚠');
+          console.error(err);
+        }
+      }
+
+      function getActiveSheet() {
+        if (!appState.sheets.length) return null;
+        let found = appState.sheets.find(s => s.id === appState.activeSheetId);
+        if (!found) {
+          const fallbackId = pickMostRecentSheetId(appState.sheets);
+          found = appState.sheets.find(s => s.id === fallbackId) || appState.sheets[0];
+          appState.activeSheetId = found.id;
+          saveState();
+        }
+        return found;
+      }
+
+      function selectSheet(sheetId, { persistOpenTime = true } = {}) {
+        const sheet = appState.sheets.find(s => s.id === sheetId);
+        if (!sheet) return null;
+
+        sheet.archived = false;
+        appState.activeSheetId = sheet.id;
+        if (persistOpenTime) {
+          sheet.lastOpenedAt = new Date().toISOString();
+        }
+
+        if (!sheet.sessions.some(s => s.id === sheet.activeSessionId)) {
+          sheet.activeSessionId = pickMostRecentSessionId(sheet.sessions);
+        }
+
+        saveState();
+        return sheet;
+      }
+
+      function getActiveWorkout() {
+        const sheet = getActiveSheet();
+        if (!sheet || !Array.isArray(sheet.sessions) || !sheet.sessions.length) return null;
+
+        let session = sheet.sessions.find(s => s.id === sheet.activeSessionId);
+        if (!session) {
+          const fallbackSessionId = pickMostRecentSessionId(sheet.sessions);
+          session = sheet.sessions.find(s => s.id === fallbackSessionId) || sheet.sessions[0];
+          sheet.activeSessionId = session.id;
+          saveState();
+        }
+        return session;
+      }
+
+      function selectSession(sessionId, { persistOpenTime = true } = {}) {
+        const sheet = getActiveSheet();
+        if (!sheet) return null;
+        const session = sheet.sessions.find(s => s.id === sessionId);
+        if (!session) return null;
+
+        const nowIso = new Date().toISOString();
+        sheet.activeSessionId = session.id;
+        if (persistOpenTime) {
+          session.lastOpenedAt = nowIso;
+          sheet.lastOpenedAt = nowIso;
+        }
+        saveState();
+        return session;
       }
 
       function isWorkoutCompletedThisWeek(workout) {
@@ -708,55 +952,7 @@
       }
 
       // ===================================================================
-      // 4. ESTADO GLOBAL & PERSISTÊNCIA NO LOCALSTORAGE
-      // ===================================================================
-      let appState = loadState();
-
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) {
-            const initial = createDefaultState();
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-            return initial;
-          }
-          const parsed = JSON.parse(raw);
-          if (!parsed || !Array.isArray(parsed.workouts)) {
-            return createDefaultState();
-          }
-          parsed.workouts.forEach((w) => {
-            if (!Array.isArray(w.completions)) w.completions = [];
-            if (!Array.isArray(w.exercises)) w.exercises = [];
-          });
-          return parsed;
-        } catch (err) {
-          console.error('Erro ao ler dados salvos:', err);
-          return createDefaultState();
-        }
-      }
-
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        } catch (err) {
-          showToast('Erro ao salvar no navegador', '⚠');
-          console.error(err);
-        }
-      }
-
-      function getActiveWorkout() {
-        if (!appState.workouts.length) return null;
-        let found = appState.workouts.find(w => w.id === appState.activeWorkoutId);
-        if (!found) {
-          found = appState.workouts[0];
-          appState.activeWorkoutId = found.id;
-          saveState();
-        }
-        return found;
-      }
-
-      // ===================================================================
-      // 5. CRONÔMETRO DE DESCANSO COM TIMESTAMP REAL + ALERTA SONORO
+      // 4. CRONÔMETRO DE DESCANSO COM TIMESTAMP REAL + ALERTA SONORO
       // ===================================================================
       const timerState = {
         defaultDuration: 90,
@@ -773,7 +969,6 @@
           const ctx = new AudioCtx();
           const now = ctx.currentTime;
 
-          // Sequência de 3 bipes curtos e nítidos
           [0, 0.22, 0.44].forEach((offset, idx) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
@@ -787,9 +982,7 @@
             osc.start(now + offset);
             osc.stop(now + offset + 0.17);
           });
-        } catch (e) {
-          // Ignora bloqueio de áudio caso navegador exija interação
-        }
+        } catch (e) {}
 
         if (navigator.vibrate) {
           try {
@@ -819,7 +1012,7 @@
           bar.classList.add('timer-finished');
           dot.className = 'w-2 h-2 rounded-full bg-accent-400 animate-ping';
           label.textContent = 'Descanso Concluído!';
-          label.className = 'text-[11px] font-bold uppercase tracking-wider text-accent-400 text-outline-charcoal';
+          label.className = 'text-[11px] font-bold uppercase tracking-wider text-accent-400 text-outline-charcoal block leading-none';
           toggleIcon.textContent = '▶';
           toggleText.textContent = 'Iniciar';
           return;
@@ -832,7 +1025,7 @@
           bar.classList.remove('border-surface-700');
           dot.className = 'w-2 h-2 rounded-full bg-accent-400 animate-pulse';
           label.textContent = 'Descansando...';
-          label.className = 'text-[11px] font-bold uppercase tracking-wider text-accent-400 text-outline-charcoal';
+          label.className = 'text-[11px] font-bold uppercase tracking-wider text-accent-400 text-outline-charcoal block leading-none';
           toggleIcon.textContent = '❚❚';
           toggleText.textContent = 'Pausar';
         } else {
@@ -840,7 +1033,7 @@
           bar.classList.add('border-surface-700');
           dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
           label.textContent = 'Descanso';
-          label.className = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-400';
+          label.className = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-400 block leading-none';
           toggleIcon.textContent = '▶';
           toggleText.textContent = 'Iniciar';
         }
@@ -913,7 +1106,6 @@
         }
       }
 
-      // Eventos dos botões do cronômetro
       document.getElementById('btnTimerToggle').addEventListener('click', () => {
         if (timerState.isRunning) {
           pauseTimer();
@@ -933,7 +1125,6 @@
         });
       });
 
-      // Atualiza imediatamente ao voltar para a aba/desbloquear tela do celular
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden && timerState.isRunning) {
           tickTimer();
@@ -941,32 +1132,43 @@
       });
 
       // ===================================================================
-      // 6. RENDERIZAÇÃO DAS FICHAS NO CABEÇALHO
-      //    Verde (#22c55e) = Concluída na semana | Cinza = Pendente na semana
-      //    Borda Rosa Claro (#fbcfe8) = Ficha ativa selecionada no momento
+      // 5. RENDERIZAÇÃO DAS ABAS DE TREINOS DA FICHA ATIVA
       // ===================================================================
       function renderWorkoutTabs() {
         const container = document.getElementById('workoutTabsContainer');
+        const captionEl = document.getElementById('workoutTabsCaption');
         const progressLabel = document.getElementById('weeklyProgressLabel');
+        const historyBadge = document.getElementById('historyTotalBadge');
         container.innerHTML = '';
 
-        const totalWorkouts = appState.workouts.length;
-        const completedCount = appState.workouts.filter(isWorkoutCompletedThisWeek).length;
-        progressLabel.textContent = `Semana atual: ${completedCount}/${totalWorkouts} ${completedCount === 1 ? 'concluída' : 'concluídas'}`;
-        progressLabel.className = completedCount > 0 && completedCount === totalWorkouts
-          ? 'font-bold text-[#22c55e]'
-          : 'font-semibold text-zinc-300';
+        historyBadge.textContent = String(appState.sheets.length);
 
-        appState.workouts.forEach((workout) => {
-          const isSelected = workout.id === appState.activeWorkoutId;
-          const isDoneWeek = isWorkoutCompletedThisWeek(workout);
+        const activeSheet = getActiveSheet();
+        if (!activeSheet) {
+          captionEl.textContent = 'Nenhuma ficha selecionada';
+          progressLabel.textContent = 'Semana atual: 0/0 concluídos';
+          return;
+        }
+
+        captionEl.textContent = `Treinos da ficha "${activeSheet.name}":`;
+
+        const sessions = Array.isArray(activeSheet.sessions) ? activeSheet.sessions : [];
+        const activeSession = getActiveWorkout();
+        const totalSessions = sessions.length;
+        const completedCount = sessions.filter(isWorkoutCompletedThisWeek).length;
+
+        progressLabel.textContent = `Semana atual: ${completedCount}/${totalSessions} ${completedCount === 1 ? 'concluído' : 'concluídos'}`;
+        progressLabel.className = completedCount > 0 && completedCount === totalSessions
+          ? 'font-bold text-[#22c55e] shrink-0 ml-2'
+          : 'font-semibold text-zinc-300 shrink-0 ml-2';
+
+        sessions.forEach((session) => {
+          const isSelected = activeSession && session.id === activeSession.id;
+          const isDoneWeek = isWorkoutCompletedThisWeek(session);
 
           const btn = document.createElement('button');
           btn.type = 'button';
 
-          // Verde semântico (#22c55e) exclusivo para concluídas na semana;
-          // Cinza profundo para pendentes na semana;
-          // Contorno rosa claro (#fbcfe8) indica qual ficha está aberta agora.
           let colorClasses = '';
           if (isDoneWeek) {
             colorClasses = isSelected
@@ -986,53 +1188,80 @@
 
           const activeCaret = isSelected ? '<span class="text-[10px] text-[#fbcfe8] ml-0.5">▼</span>' : '';
 
-          btn.innerHTML = `${statusIcon}<span>${escapeHtml(workout.name)}</span>${activeCaret}`;
+          btn.innerHTML = `${statusIcon}<span>${escapeHtml(session.name)}</span>${activeCaret}`;
 
           btn.addEventListener('click', () => {
-            appState.activeWorkoutId = workout.id;
-            saveState();
+            selectSession(session.id, { persistOpenTime: true });
             renderAll();
           });
 
           container.appendChild(btn);
         });
 
-        // Botão "+ Ficha" integrado ao lado das fichas no cabeçalho
         const addBtn = document.createElement('button');
         addBtn.type = 'button';
         addBtn.className = 'px-3 py-2 rounded-xl bg-surface-900 hover:bg-surface-800 active:scale-95 border border-dashed border-surface-700 hover:border-accent-400/70 text-zinc-300 font-semibold text-xs whitespace-nowrap flex items-center gap-1 shrink-0 transition';
-        addBtn.innerHTML = '<span class="text-accent-500 font-bold">+</span> Ficha';
-        addBtn.addEventListener('click', () => openWorkoutModal(null));
+        addBtn.innerHTML = '<span class="text-accent-500 font-bold">+</span> Treino';
+        addBtn.addEventListener('click', () => openWorkoutModal({ mode: 'create-session' }));
         container.appendChild(addBtn);
       }
 
       // ===================================================================
-      // 7. RENDERIZAÇÃO DA FICHA ATIVA E DOS EXERCÍCIOS
+      // 6. RENDERIZAÇÃO DO TREINO ATIVO E DOS EXERCÍCIOS
       // ===================================================================
       function renderExercises() {
+        const sheet = getActiveSheet();
         const workout = getActiveWorkout();
         const headerBar = document.getElementById('workoutHeaderBar');
         const listEl = document.getElementById('exercisesList');
         const btnAddEx = document.getElementById('btnOpenAddExercise');
 
-        if (!workout) {
+        if (!sheet) {
           headerBar.classList.add('hidden');
           btnAddEx.classList.add('hidden');
           listEl.innerHTML = `
             <div class="p-8 rounded-2xl bg-surface-900 border border-surface-700 text-center space-y-3">
               <p class="text-zinc-300 font-semibold">Nenhuma ficha cadastrada ainda.</p>
-              <p class="text-xs text-zinc-400">Toque em <strong class="text-accent-400 text-outline-charcoal">+ Ficha</strong> no cabeçalho acima para criar seu Treino A.</p>
+              <p class="text-xs text-zinc-400">Toque em <strong class="text-accent-400 text-outline-charcoal">Fichas</strong> no topo para criar sua primeira ficha.</p>
             </div>
           `;
           return;
         }
 
         headerBar.classList.remove('hidden');
-        btnAddEx.classList.remove('hidden');
-        document.getElementById('activeWorkoutTitle').textContent = workout.name;
+        document.getElementById('activeSheetNameBadge').textContent = sheet.name;
         document.getElementById('toggleAutoRest').checked = !!appState.autoStartRest;
 
-        // Atualiza status semanal da ficha ativa
+        if (!workout) {
+          btnAddEx.classList.add('hidden');
+          document.getElementById('activeWorkoutTitle').textContent = 'Sem treino';
+          document.getElementById('activeWorkoutLastUsedBadge').textContent = '';
+          document.getElementById('activeWorkoutWeekBadge').textContent = 'Crie um treino';
+          document.getElementById('btnToggleWorkoutWeekDone').classList.add('hidden');
+          listEl.innerHTML = `
+            <div class="p-6 rounded-2xl bg-surface-900 border border-surface-700 text-center space-y-3">
+              <p class="text-sm text-zinc-300 font-medium">Esta ficha ainda não tem treinos cadastrados.</p>
+              <button type="button" id="btnEmptyCreateSession" class="px-4 py-2.5 rounded-xl bg-accent-500 text-[#141519] font-extrabold text-xs">
+                + Criar Treino nesta Ficha
+              </button>
+            </div>
+          `;
+          const emptyBtn = document.getElementById('btnEmptyCreateSession');
+          if (emptyBtn) {
+            emptyBtn.addEventListener('click', () => openWorkoutModal({ mode: 'create-session' }));
+          }
+          return;
+        }
+
+        document.getElementById('btnToggleWorkoutWeekDone').classList.remove('hidden');
+        btnAddEx.classList.remove('hidden');
+        document.getElementById('activeWorkoutTitle').textContent = workout.name;
+
+        const lastUsedBadge = document.getElementById('activeWorkoutLastUsedBadge');
+        lastUsedBadge.textContent = workout.lastOpenedAt
+          ? `Última abertura do treino: ${formatShortDate(workout.lastOpenedAt)}`
+          : '';
+
         const isDoneWeek = isWorkoutCompletedThisWeek(workout);
         const completionDate = getThisWeekCompletionDate(workout);
         const badgeEl = document.getElementById('activeWorkoutWeekBadge');
@@ -1042,13 +1271,13 @@
 
         if (isDoneWeek) {
           badgeEl.textContent = completionDate
-            ? `Concluída (${formatDateTime(completionDate)})`
-            : 'Concluída na semana';
+            ? `Concluído (${formatDateTime(completionDate)})`
+            : 'Concluído na semana';
           badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#22c55e]/20 text-[#4ade80] border border-[#22c55e]/45';
 
           btnDone.className = 'w-full py-3 px-4 rounded-xl bg-[#22c55e]/20 hover:bg-[#22c55e]/30 border border-[#22c55e]/50 text-[#4ade80] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-[0.99]';
           btnDoneIcon.textContent = '✓';
-          btnDoneText.textContent = 'Ficha concluída esta semana (toque para desfazer)';
+          btnDoneText.textContent = 'Treino concluído esta semana (toque para desfazer)';
         } else {
           badgeEl.textContent = 'Pendente na semana';
           badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-800 text-zinc-400 border border-surface-700';
@@ -1061,7 +1290,7 @@
         if (!workout.exercises.length) {
           listEl.innerHTML = `
             <div class="p-6 rounded-2xl bg-surface-900 border border-surface-700 text-center">
-              <p class="text-sm text-zinc-300 font-medium">Esta ficha ainda não tem exercícios.</p>
+              <p class="text-sm text-zinc-300 font-medium">Este treino ainda não tem exercícios.</p>
               <p class="text-xs text-zinc-500 mt-1">Use o botão abaixo para adicionar o primeiro exercício.</p>
             </div>
           `;
@@ -1074,13 +1303,11 @@
           const todaySetsCount = history.filter(s => isToday(s.date)).length;
           const recentSets = history.slice(-5).reverse();
 
-          // Pré-preenchimento com a última carga/reps usados
-          const defaultWeight = lastSet ? lastSet.weight : 20;
-          const defaultReps = lastSet ? lastSet.reps : 10;
+          const defaultWeight = lastSet ? lastSet.weight : '';
+          const defaultReps = lastSet ? lastSet.reps : '';
 
           return `
             <article class="rounded-2xl bg-surface-900 border border-surface-700/95 p-4 shadow-lg space-y-3.5" data-exercise-id="${escapeHtml(ex.id)}">
-              <!-- Topo do Card: Nome do Exercício + Meta + Editar/Excluir -->
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <div class="flex items-center gap-2">
@@ -1102,7 +1329,6 @@
                   </div>
                 </div>
 
-                <!-- Ações Editar / Excluir Exercício -->
                 <div class="flex items-center gap-1">
                   <button
                     type="button"
@@ -1125,7 +1351,6 @@
                 </div>
               </div>
 
-              <!-- Destaque da ÚLTIMA SÉRIE Executada -->
               <div class="p-3 rounded-xl bg-surface-950/90 border border-surface-700 flex items-center justify-between gap-2">
                 ${
                   lastSet
@@ -1140,15 +1365,13 @@
                     `
                     : `
                       <div class="text-xs text-zinc-400">
-                        <span class="font-semibold text-zinc-300">Sem registros ainda.</span> Salve sua primeira série abaixo!
+                        <span class="font-semibold text-accent-400">Exercício novo.</span> Informe carga e repetições abaixo para registrar.
                       </div>
                     `
                 }
               </div>
 
-              <!-- Controles Rápidos para Registrar Nova Série (Toque com uma mão) -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <!-- Controle de Peso (kg) com botões -2.5 / -1 / +1 / +2.5 -->
                 <div class="p-2.5 rounded-xl bg-surface-800 border border-surface-700">
                   <label class="block text-[11px] font-semibold text-zinc-400 text-center mb-1.5">CARGA (kg)</label>
                   <div class="flex items-center justify-between gap-1">
@@ -1171,7 +1394,8 @@
                       step="0.5"
                       min="0"
                       value="${escapeHtml(defaultWeight)}"
-                      class="input-set-weight w-14 text-center bg-transparent text-xl font-extrabold text-white focus:outline-none"
+                      placeholder="--"
+                      class="input-set-weight w-14 text-center bg-transparent text-xl font-extrabold text-white placeholder-zinc-600 focus:outline-none"
                       aria-label="Peso em kg"
                     />
                     <button
@@ -1191,7 +1415,6 @@
                   </div>
                 </div>
 
-                <!-- Controle de Repetições -->
                 <div class="p-2.5 rounded-xl bg-surface-800 border border-surface-700">
                   <label class="block text-[11px] font-semibold text-zinc-400 text-center mb-1.5">REPETIÇÕES</label>
                   <div class="flex items-center justify-between gap-1">
@@ -1207,7 +1430,8 @@
                       step="1"
                       min="1"
                       value="${escapeHtml(defaultReps)}"
-                      class="input-set-reps w-full text-center bg-transparent text-xl font-extrabold text-white focus:outline-none"
+                      placeholder="--"
+                      class="input-set-reps w-full text-center bg-transparent text-xl font-extrabold text-white placeholder-zinc-600 focus:outline-none"
                       aria-label="Número de repetições"
                     />
                     <button
@@ -1221,7 +1445,6 @@
                 </div>
               </div>
 
-              <!-- Botão Principal: Salvar Série -->
               <button
                 type="button"
                 class="btn-save-set w-full py-3.5 rounded-xl bg-accent-500 hover:bg-accent-600 active:scale-[0.99] border border-accent-400 text-[#141519] font-extrabold text-sm shadow-md shadow-accent-500/20 flex items-center justify-center gap-2 transition"
@@ -1230,7 +1453,6 @@
                 <span>+</span> Salvar Série
               </button>
 
-              <!-- Campo de Anotação Rápida (Auto-save) -->
               <div>
                 <div class="flex items-center justify-between mb-1">
                   <label class="text-[11px] font-semibold text-zinc-400">📝 Anotações (banco, pegada, ajuste)</label>
@@ -1244,7 +1466,6 @@
                 >${escapeHtml(ex.note || '')}</textarea>
               </div>
 
-              <!-- Histórico Recente Colapsável -->
               ${
                 recentSets.length
                   ? `
@@ -1284,13 +1505,13 @@
       }
 
       // ===================================================================
-      // 8. EVENTOS DOS CARDS DE EXERCÍCIO
+      // 7. EVENTOS DOS CARDS DE EXERCÍCIO
       // ===================================================================
       function bindExerciseEvents() {
+        const sheet = getActiveSheet();
         const workout = getActiveWorkout();
-        if (!workout) return;
+        if (!sheet || !workout) return;
 
-        // Botões -2.5 / -1 / +1 / +2.5 kg
         document.querySelectorAll('.btn-step-weight').forEach((btn) => {
           btn.addEventListener('click', () => {
             const card = btn.closest('article');
@@ -1302,18 +1523,17 @@
           });
         });
 
-        // Botões +1 rep / -1 rep
         document.querySelectorAll('.btn-step-reps').forEach((btn) => {
           btn.addEventListener('click', () => {
             const card = btn.closest('article');
             const input = card.querySelector('.input-set-reps');
             const step = parseInt(btn.dataset.step, 10);
-            const current = parseInt(input.value, 10) || 1;
+            const parsed = parseInt(input.value, 10);
+            const current = isNaN(parsed) ? 0 : parsed;
             input.value = Math.max(1, current + step);
           });
         });
 
-        // Salvar Série
         document.querySelectorAll('.btn-save-set').forEach((btn) => {
           btn.addEventListener('click', () => {
             const exId = btn.dataset.id;
@@ -1330,12 +1550,15 @@
             if (!exercise) return;
 
             if (!Array.isArray(exercise.history)) exercise.history = [];
+            const nowIso = new Date().toISOString();
             exercise.history.push({
               id: generateId('set'),
               weight,
               reps,
-              date: new Date().toISOString()
+              date: nowIso
             });
+            workout.lastOpenedAt = nowIso;
+            sheet.lastOpenedAt = nowIso;
 
             saveState();
             renderExercises();
@@ -1350,7 +1573,6 @@
           });
         });
 
-        // Auto-save das anotações por exercício
         document.querySelectorAll('.input-exercise-note').forEach((textarea) => {
           let noteTimer = null;
           textarea.addEventListener('input', () => {
@@ -1371,7 +1593,6 @@
           });
         });
 
-        // Iniciar descanso específico do exercício
         document.querySelectorAll('.btn-start-ex-rest').forEach((btn) => {
           btn.addEventListener('click', () => {
             const sec = parseInt(btn.dataset.rest, 10) || 90;
@@ -1380,7 +1601,6 @@
           });
         });
 
-        // Editar exercício
         document.querySelectorAll('.btn-edit-exercise').forEach((btn) => {
           btn.addEventListener('click', () => {
             const ex = workout.exercises.find(e => e.id === btn.dataset.id);
@@ -1389,7 +1609,6 @@
           });
         });
 
-        // Excluir exercício
         document.querySelectorAll('.btn-delete-exercise').forEach((btn) => {
           btn.addEventListener('click', async () => {
             const ex = workout.exercises.find(e => e.id === btn.dataset.id);
@@ -1407,7 +1626,6 @@
           });
         });
 
-        // Excluir registro individual de série no histórico
         document.querySelectorAll('.btn-delete-set').forEach((btn) => {
           btn.addEventListener('click', () => {
             const ex = workout.exercises.find(e => e.id === btn.dataset.exId);
@@ -1421,10 +1639,10 @@
       }
 
       // ===================================================================
-      // 9. GERENCIAMENTO DE MODAIS (FICHAS, EXERCÍCIOS E BACKUP)
+      // 8. MODAL DE FICHAS, MODAIS E AÇÕES DE FICHA / TREINO / EXERCÍCIO
       // ===================================================================
       function closeAllModals() {
-        ['modalWorkout', 'modalExercise', 'modalBackup'].forEach((id) => {
+        ['modalHistory', 'modalWorkout', 'modalExercise', 'modalBackup'].forEach((id) => {
           const el = document.getElementById(id);
           el.classList.add('hidden');
           el.classList.remove('flex');
@@ -1435,23 +1653,142 @@
         btn.addEventListener('click', closeAllModals);
       });
 
-      // Modal Criar ou Renomear Ficha
-      function openWorkoutModal(workoutToEdit = null) {
+      function renderHistoryModal() {
+        const listEl = document.getElementById('historyWorkoutsList');
+        if (!appState.sheets.length) {
+          listEl.innerHTML = `<p class="text-xs text-zinc-400 text-center py-6">Nenhuma ficha cadastrada.</p>`;
+          return;
+        }
+
+        const ordered = [...appState.sheets].sort((a, b) => {
+          if (!!a.archived !== !!b.archived) return a.archived ? 1 : -1;
+          const ta = a.lastOpenedAt ? new Date(a.lastOpenedAt).getTime() : 0;
+          const tb = b.lastOpenedAt ? new Date(b.lastOpenedAt).getTime() : 0;
+          return tb - ta;
+        });
+
+        listEl.innerHTML = ordered.map((sh) => {
+          const isCurrent = sh.id === appState.activeSheetId && !sh.archived;
+          const sessionCount = Array.isArray(sh.sessions) ? sh.sessions.length : 0;
+          const setsCount = countSheetSets(sh);
+          const periodLabel = sh.period ? ` • ${sh.period}` : '';
+          const lastUsedText = sh.lastOpenedAt ? formatShortDate(sh.lastOpenedAt) : 'Ainda não aberta';
+
+          return `
+            <div class="p-3.5 rounded-xl bg-surface-950/90 border ${isCurrent ? 'border-accent-400' : 'border-surface-700'} flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-bold text-sm text-white truncate">${escapeHtml(sh.name)}</span>
+                  ${
+                    sh.archived
+                      ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-800 text-zinc-400 border border-surface-700">Arquivada</span>'
+                      : isCurrent
+                        ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-accent-500/20 text-accent-400 border border-accent-400/40">Aberta agora</span>'
+                        : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#22c55e]/15 text-[#4ade80] border border-[#22c55e]/35">Ativa</span>'
+                  }
+                </div>
+                <p class="text-[11px] text-zinc-400 mt-1">
+                  ${sessionCount} ${sessionCount === 1 ? 'treino' : 'treinos'} • ${setsCount} ${setsCount === 1 ? 'série' : 'séries'}${escapeHtml(periodLabel)} • ${escapeHtml(lastUsedText)}
+                </p>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  class="btn-history-open px-3 py-2 rounded-xl bg-accent-500 hover:bg-accent-600 text-[#141519] font-extrabold text-xs transition"
+                  data-id="${escapeHtml(sh.id)}"
+                >
+                  Abrir
+                </button>
+                <button
+                  type="button"
+                  class="btn-history-toggle-archive px-2.5 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-zinc-300 font-semibold text-xs border border-surface-700 transition"
+                  data-id="${escapeHtml(sh.id)}"
+                  title="${sh.archived ? 'Mover ficha para ativas' : 'Arquivar ficha'}"
+                >
+                  ${sh.archived ? 'Reativar' : 'Arquivar'}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.btn-history-open').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = selectSheet(btn.dataset.id, { persistOpenTime: true });
+            closeAllModals();
+            renderAll();
+            if (target) showToast(`Ficha "${target.name}" aberta`, '✓');
+          });
+        });
+
+        listEl.querySelectorAll('.btn-history-toggle-archive').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = appState.sheets.find(s => s.id === btn.dataset.id);
+            if (!target) return;
+            target.archived = !target.archived;
+            if (target.archived && appState.activeSheetId === target.id) {
+              const nextId = pickMostRecentSheetId(appState.sheets);
+              if (nextId) appState.activeSheetId = nextId;
+            }
+            saveState();
+            renderAll();
+            renderHistoryModal();
+            showToast(target.archived ? `"${target.name}" arquivada` : `"${target.name}" reativada`, '✓');
+          });
+        });
+      }
+
+      document.getElementById('btnOpenHistoryModal').addEventListener('click', () => {
+        renderHistoryModal();
+        const modal = document.getElementById('modalHistory');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+
+      document.getElementById('btnHistoryNewWorkout').addEventListener('click', () => {
+        closeAllModals();
+        openWorkoutModal({ mode: 'create-sheet' });
+      });
+
+      function openWorkoutModal({ mode = 'create-sheet', target = null } = {}) {
         const titleEl = document.getElementById('modalWorkoutTitle');
-        const editIdEl = document.getElementById('inputEditWorkoutId');
+        const modeEl = document.getElementById('inputFormMode');
+        const targetIdEl = document.getElementById('inputEditTargetId');
+        const labelEl = document.getElementById('labelWorkoutInput');
         const nameEl = document.getElementById('inputWorkoutName');
+        const periodWrap = document.getElementById('sheetPeriodField');
+        const periodEl = document.getElementById('inputSheetPeriod');
         const submitBtn = document.getElementById('btnSubmitWorkout');
 
-        if (workoutToEdit) {
-          titleEl.textContent = 'Renomear Ficha';
-          editIdEl.value = workoutToEdit.id;
-          nameEl.value = workoutToEdit.name;
-          submitBtn.textContent = 'Salvar Alteração';
-        } else {
-          titleEl.textContent = 'Nova Ficha de Treino';
-          editIdEl.value = '';
+        modeEl.value = mode;
+
+        if (mode === 'create-sheet') {
+          titleEl.textContent = 'Nova Ficha';
+          targetIdEl.value = '';
+          labelEl.textContent = 'Nome da Ficha';
+          nameEl.placeholder = 'Ex.: Ficha Jan/2027 - Hipertrofia';
           nameEl.value = '';
+          periodWrap.classList.remove('hidden');
+          periodEl.value = '';
           submitBtn.textContent = 'Criar Ficha';
+        } else if (mode === 'create-session') {
+          titleEl.textContent = 'Novo Treino na Ficha';
+          targetIdEl.value = '';
+          labelEl.textContent = 'Grupo Muscular / Nome do Treino';
+          nameEl.placeholder = 'Ex.: Posterior + Quadríceps';
+          nameEl.value = '';
+          periodWrap.classList.add('hidden');
+          submitBtn.textContent = 'Criar Treino';
+        } else {
+          // rename-session
+          titleEl.textContent = 'Renomear Treino';
+          targetIdEl.value = target ? target.id : '';
+          labelEl.textContent = 'Grupo Muscular / Nome do Treino';
+          nameEl.placeholder = 'Ex.: Superior (Foco em Ombro)';
+          nameEl.value = target ? target.name : '';
+          periodWrap.classList.add('hidden');
+          submitBtn.textContent = 'Salvar Nome';
         }
 
         const modal = document.getElementById('modalWorkout');
@@ -1462,43 +1799,80 @@
 
       document.getElementById('btnRenameActiveWorkout').addEventListener('click', () => {
         const workout = getActiveWorkout();
-        if (workout) openWorkoutModal(workout);
+        if (workout) openWorkoutModal({ mode: 'rename-session', target: workout });
       });
 
       document.getElementById('formWorkout').addEventListener('submit', (e) => {
         e.preventDefault();
-        const editId = document.getElementById('inputEditWorkoutId').value;
+        const mode = document.getElementById('inputFormMode').value;
+        const targetId = document.getElementById('inputEditTargetId').value;
         const name = document.getElementById('inputWorkoutName').value.trim();
+        const period = document.getElementById('inputSheetPeriod').value.trim();
         if (!name) return;
 
-        if (editId) {
-          const target = appState.workouts.find(w => w.id === editId);
-          if (target) target.name = name;
-          saveState();
-          closeAllModals();
-          renderAll();
-          showToast('Ficha renomeada!', '✓');
-        } else {
-          const newWorkout = {
-            id: generateId('treino'),
+        if (mode === 'create-sheet') {
+          const nowIso = new Date().toISOString();
+          const firstSessionId = generateId('treino');
+          const newSheet = {
+            id: generateId('ficha'),
             name,
-            completions: [],
-            exercises: []
+            period,
+            archived: false,
+            lastOpenedAt: nowIso,
+            activeSessionId: firstSessionId,
+            sessions: [
+              {
+                id: firstSessionId,
+                name: 'Treino A',
+                lastOpenedAt: nowIso,
+                completions: [],
+                exercises: []
+              }
+            ]
           };
 
-          appState.workouts.push(newWorkout);
-          appState.activeWorkoutId = newWorkout.id;
+          appState.sheets.push(newSheet);
+          appState.activeSheetId = newSheet.id;
           saveState();
           closeAllModals();
           renderAll();
           showToast(`Ficha "${name}" criada!`, '✓');
+        } else if (mode === 'create-session') {
+          const sheet = getActiveSheet();
+          if (!sheet) return;
+          const nowIso = new Date().toISOString();
+          const newSession = {
+            id: generateId('treino'),
+            name,
+            lastOpenedAt: nowIso,
+            completions: [],
+            exercises: []
+          };
+          sheet.sessions.push(newSession);
+          sheet.activeSessionId = newSession.id;
+          sheet.lastOpenedAt = nowIso;
+          saveState();
+          closeAllModals();
+          renderAll();
+          showToast(`Treino "${name}" adicionado!`, '✓');
+        } else {
+          const sheet = getActiveSheet();
+          if (!sheet) return;
+          const session = sheet.sessions.find(s => s.id === targetId);
+          if (session) {
+            session.name = name;
+            saveState();
+            closeAllModals();
+            renderAll();
+            showToast('Treino renomeado!', '✓');
+          }
         }
       });
 
-      // Botão Concluir / Desfazer Conclusão da Ficha na Semana Atual
       document.getElementById('btnToggleWorkoutWeekDone').addEventListener('click', () => {
+        const sheet = getActiveSheet();
         const workout = getActiveWorkout();
-        if (!workout) return;
+        if (!sheet || !workout) return;
         if (!Array.isArray(workout.completions)) workout.completions = [];
 
         const isDone = isWorkoutCompletedThisWeek(workout);
@@ -1513,32 +1887,34 @@
           renderAll();
           showToast(`"${workout.name}" voltou para pendente na semana`, '↺');
         } else {
-          workout.completions.push(new Date().toISOString());
+          const nowIso = new Date().toISOString();
+          workout.completions.push(nowIso);
+          workout.lastOpenedAt = nowIso;
+          sheet.lastOpenedAt = nowIso;
           saveState();
           renderAll();
-          showToast(`"${workout.name}" concluída esta semana!`, '✓');
+          showToast(`"${workout.name}" concluído esta semana!`, '✓');
         }
       });
 
-      // Excluir Ficha Ativa
       document.getElementById('btnDeleteActiveWorkout').addEventListener('click', async () => {
+        const sheet = getActiveSheet();
         const workout = getActiveWorkout();
-        if (!workout) return;
+        if (!sheet || !workout) return;
 
         const confirmed = await askConfirm(
-          'Excluir ficha de treino?',
-          `Tem certeza que deseja excluir "${workout.name}" e todos os exercícios dela?`
+          'Excluir treino?',
+          `Tem certeza que deseja excluir "${workout.name}" da ficha "${sheet.name}" e o histórico dele?`
         );
         if (!confirmed) return;
 
-        appState.workouts = appState.workouts.filter(w => w.id !== workout.id);
-        appState.activeWorkoutId = appState.workouts.length ? appState.workouts[0].id : null;
+        sheet.sessions = sheet.sessions.filter(s => s.id !== workout.id);
+        sheet.activeSessionId = pickMostRecentSessionId(sheet.sessions);
         saveState();
         renderAll();
-        showToast('Ficha excluída', '🗑');
+        showToast('Treino excluído', '🗑');
       });
 
-      // Toggle Auto-Iniciar Descanso
       document.getElementById('toggleAutoRest').addEventListener('change', (e) => {
         appState.autoStartRest = e.target.checked;
         saveState();
@@ -1548,7 +1924,6 @@
         );
       });
 
-      // Modal Adicionar / Editar Exercício
       function openExerciseModal(exerciseToEdit = null) {
         const modal = document.getElementById('modalExercise');
         const title = document.getElementById('modalExerciseTitle');
@@ -1585,8 +1960,9 @@
 
       document.getElementById('formExercise').addEventListener('submit', (e) => {
         e.preventDefault();
+        const sheet = getActiveSheet();
         const workout = getActiveWorkout();
-        if (!workout) return;
+        if (!sheet || !workout) return;
 
         const id = document.getElementById('inputExerciseId').value;
         const name = document.getElementById('inputExerciseName').value.trim();
@@ -1618,13 +1994,14 @@
           showToast('Exercício adicionado!', '✓');
         }
 
+        sheet.lastOpenedAt = new Date().toISOString();
         saveState();
         closeAllModals();
         renderExercises();
       });
 
       // ===================================================================
-      // 10. BACKUP: EXPORTAR, RESTAURAR E RESETAR DADOS (.JSON)
+      // 9. BACKUP: EXPORTAR, RESTAURAR E RESETAR DADOS (.JSON)
       // ===================================================================
       document.getElementById('btnOpenBackupModal').addEventListener('click', () => {
         const modal = document.getElementById('modalBackup');
@@ -1661,15 +2038,11 @@
         const reader = new FileReader();
         reader.onload = (event) => {
           try {
-            const imported = JSON.parse(event.target.result);
-            if (!imported || !Array.isArray(imported.workouts)) {
+            const rawImported = JSON.parse(event.target.result);
+            if (!rawImported || (!Array.isArray(rawImported.sheets) && !Array.isArray(rawImported.workouts))) {
               throw new Error('Formato inválido');
             }
-            imported.workouts.forEach((w) => {
-              if (!Array.isArray(w.completions)) w.completions = [];
-              if (!Array.isArray(w.exercises)) w.exercises = [];
-            });
-            appState = imported;
+            appState = normalizeState(rawImported);
             saveState();
             closeAllModals();
             renderAll();
@@ -1687,19 +2060,19 @@
       document.getElementById('btnResetAllData').addEventListener('click', async () => {
         closeAllModals();
         const confirmed = await askConfirm(
-          'Restaurar dados iniciais?',
-          'Isso apagará todas as suas fichas e históricos atuais e voltará ao treino de exemplo.'
+          'Restaurar ficha padrão?',
+          'Isso apagará suas alterações atuais e voltará à ficha "Atual" original.'
         );
         if (!confirmed) return;
 
         appState = createDefaultState();
         saveState();
         renderAll();
-        showToast('Dados restaurados para o padrão', '✓');
+        showToast('Ficha restaurada para o padrão', '✓');
       });
 
       // ===================================================================
-      // 11. INICIALIZAÇÃO DO APP
+      // 10. INICIALIZAÇÃO DO APP
       // ===================================================================
       function renderAll() {
         renderWorkoutTabs();
@@ -1707,6 +2080,17 @@
       }
 
       window.addEventListener('load', () => {
+        const currentSheet = getActiveSheet();
+        if (currentSheet) {
+          const nowIso = new Date().toISOString();
+          currentSheet.archived = false;
+          currentSheet.lastOpenedAt = nowIso;
+          const currentSession = getActiveWorkout();
+          if (currentSession) {
+            currentSession.lastOpenedAt = nowIso;
+          }
+          saveState();
+        }
         renderAll();
         updateTimerUI(false);
       });
