@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#141519" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Meu Treino — Controle de Academia</title>
+
+  <!-- Tailwind CSS via CDN para estilização responsiva e rápida -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonte Inter para leitura limpa sob luz de academia -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#141519', // Fundo principal cinza profundo
+              900: '#1c1e24', // Cards e painéis
+              800: '#252830', // Inputs e botões secundários
+              700: '#2f333d', // Bordas e hover
+            },
+            accent: {
+              500: '#f472b6', // Rosa claro principal
+              600: '#f9a8d4', // Rosa claro hover / detalhe
+              400: '#fbcfe8', // Rosa pastel suave para realces e bordas
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Ajustes globais mobile-first e prevenção de scroll horizontal */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #141519;
+      color: #f4f4f6;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Remove setas padrão dos inputs numéricos no mobile */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Barra de rolagem discreta para abas de fichas */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Contorno/sombra cinza escuro para legibilidade em fundos ou destaques rosa claro */
+    .text-outline-dark {
+      text-shadow:
+        -1px -1px 0 #141519,
+         1px -1px 0 #141519,
+        -1px  1px 0 #141519,
+         1px  1px 0 #141519,
+         0    2px 6px rgba(20, 21, 25, 0.85);
+    }
+
+    .text-outline-charcoal {
+      text-shadow: 0 1px 2px rgba(20, 21, 25, 0.75);
+    }
+
+    /* Animação suave em rosa claro quando o cronômetro chega a zero */
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 114, 182, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(244, 114, 182, 0); }
+    }
+    .timer-finished {
+      animation: pulseRing 1.2s infinite;
+      border-color: #f472b6 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-surface-950 text-zinc-100 pb-48 select-none">
+
+  <!-- ===================================================================== -->
+  <!-- CABEÇALHO FIXO SUPERIOR                                               -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-surface-950/95 backdrop-blur-md border-b border-surface-700/80 px-4 py-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-accent-500/15 border border-accent-400/50 flex items-center justify-center text-accent-500 shadow-sm shadow-accent-500/10">
+          <!-- Ícone de Haltere SVG -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 8.5v7"/><path d="M20 8.5v7"/><path d="M2 10v4"/><path d="M22 10v4"/><path d="M12 6.5v11"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-accent-400 text-outline-dark leading-none">Meu Treino</h1>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Offline • 100% no seu aparelho</p>
+        </div>
+      </div>
+
+      <!-- Botão de Backup / Cópia de Segurança -->
+      <div class="flex items-center gap-2">
+        <button
+          id="btnOpenBackupModal"
+          type="button"
+          class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 hover:border-accent-400/40 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition"
+          title="Exportar ou Restaurar cópia de segurança"
+          aria-label="Backup e Cópia de Segurança"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-accent-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Backup</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SELETOR DE FICHAS NO CABEÇALHO (VERDE = CONCLUÍDA / CINZA = PENDENTE) -->
+    <!-- =================================================================== -->
+    <div class="max-w-xl mx-auto mt-3">
+      <div class="flex items-center justify-between text-[11px] mb-1.5 px-0.5">
+        <span class="text-zinc-400 font-medium">Toque na ficha para treinar:</span>
+        <span id="weeklyProgressLabel" class="font-semibold text-zinc-300">Semana atual: 0/0 concluídas</span>
+      </div>
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="workoutTabsContainer">
+        <!-- Renderizado dinamicamente via JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTEÚDO PRINCIPAL: FICHA ATIVA E EXERCÍCIOS                          -->
+  <!-- ===================================================================== -->
+  <main class="max-w-xl mx-auto px-4 pt-4">
+
+    <!-- Painel da Ficha Selecionada + Botão Concluir na Semana + Auto-Descanso -->
+    <div id="workoutHeaderBar" class="mb-4 p-3.5 rounded-2xl bg-surface-900 border border-surface-700/90 space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] uppercase tracking-wider font-bold text-accent-500 text-outline-charcoal">Ficha Selecionada</span>
+            <span id="activeWorkoutWeekBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-800 text-zinc-400 border border-surface-700">
+              Pendente na semana
+            </span>
+          </div>
+          <div class="flex items-center gap-2 mt-1">
+            <h2 id="activeWorkoutTitle" class="text-lg font-extrabold text-white">Treino A</h2>
+            <button
+              id="btnRenameActiveWorkout"
+              type="button"
+              class="text-xs text-zinc-400 hover:text-accent-400 px-2 py-1 rounded-lg hover:bg-surface-800 transition"
+              title="Renomear ficha"
+            >
+              ✎ Renomear
+            </button>
+            <button
+              id="btnDeleteActiveWorkout"
+              type="button"
+              class="text-xs text-zinc-500 hover:text-red-400 px-2 py-1 rounded-lg hover:bg-red-500/10 transition"
+              title="Excluir esta ficha"
+            >
+              Excluir
+            </button>
+          </div>
+        </div>
+
+        <!-- Toggle Auto-Iniciar Descanso ao Salvar Série -->
+        <label class="flex items-center gap-2 cursor-pointer bg-surface-800 px-2.5 py-2 rounded-xl border border-surface-700 shrink-0">
+          <span class="text-[11px] font-medium text-zinc-300">Auto-descanso</span>
+          <input type="checkbox" id="toggleAutoRest" class="sr-only peer" checked />
+          <div class="w-9 h-5 bg-surface-700 rounded-full peer peer-checked:bg-accent-500 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-[#141519] after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+        </label>
+      </div>
+
+      <!-- Botão Principal de Conclusão da Ficha na Semana -->
+      <button
+        id="btnToggleWorkoutWeekDone"
+        type="button"
+        class="w-full py-3 px-4 rounded-xl bg-accent-500 hover:bg-accent-600 border border-accent-400 text-[#141519] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-[0.99]"
+      >
+        <span id="btnWorkoutDoneIcon">✓</span>
+        <span id="btnWorkoutDoneText">Concluir treino de hoje</span>
+      </button>
+    </div>
+
+    <!-- Lista de Exercícios da Ficha Ativa -->
+    <div id="exercisesList" class="space-y-4">
+      <!-- Cards de exercícios renderizados via JS -->
+    </div>
+
+    <!-- Botão Grande para Adicionar Novo Exercício na Ficha -->
+    <button
+      id="btnOpenAddExercise"
+      type="button"
+      class="mt-5 w-full py-4 rounded-2xl bg-surface-900 hover:bg-surface-800 active:scale-[0.99] border-2 border-dashed border-surface-700 hover:border-accent-400/70 text-zinc-200 font-semibold text-sm flex items-center justify-center gap-2 transition"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-accent-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Adicionar Exercício nesta Ficha
+    </button>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- CRONÔMETRO DE DESCANSO FIXO NA BARRA INFERIOR                         -->
+  <!-- ===================================================================== -->
+  <section
+    id="restTimerBar"
+    class="fixed bottom-0 left-0 right-0 z-40 bg-surface-900/95 backdrop-blur-lg border-t-2 border-surface-700 px-3 pt-2.5 pb-3 shadow-2xl transition-colors"
+    aria-label="Cronômetro de descanso"
+  >
+    <div class="max-w-xl mx-auto">
+      <!-- Linha Superior: Display Gigante + Controles Principais -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="timerStatusDot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+              <span id="timerStatusLabel" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Descanso</span>
+            </div>
+            <div id="timerDisplay" class="text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight text-white leading-none mt-0.5">
+              01:30
+            </div>
+          </div>
+        </div>
+
+        <!-- Botões de Ajuste Rápido e Play/Pause/Zerar -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button
+            id="btnTimerMinus15"
+            type="button"
+            class="px-2.5 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-bold text-zinc-200 transition"
+          >
+            -15s
+          </button>
+
+          <button
+            id="btnTimerPlus15"
+            type="button"
+            class="px-2.5 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-bold text-zinc-200 transition"
+          >
+            +15s
+          </button>
+
+          <button
+            id="btnTimerToggle"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 active:scale-95 border border-accent-400 text-[#141519] font-extrabold text-sm flex items-center gap-1.5 shadow-lg shadow-accent-500/20 transition"
+          >
+            <span id="timerToggleIcon">▶</span>
+            <span id="timerToggleText">Iniciar</span>
+          </button>
+
+          <button
+            id="btnTimerReset"
+            type="button"
+            class="p-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-zinc-300 transition"
+            title="Zerar cronômetro"
+            aria-label="Zerar cronômetro"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Linha Inferior: Atalhos Rápidos de Tempo (45s, 60s, 90s, 120s) -->
+      <div class="grid grid-cols-4 gap-1.5 mt-2">
+        <button type="button" data-preset="45" class="timer-preset py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-semibold text-zinc-300 transition">45s</button>
+        <button type="button" data-preset="60" class="timer-preset py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-semibold text-zinc-300 transition">60s</button>
+        <button type="button" data-preset="90" class="timer-preset py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-semibold text-zinc-300 transition">90s</button>
+        <button type="button" data-preset="120" class="timer-preset py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 active:scale-95 border border-surface-700 text-xs font-semibold text-zinc-300 transition">120s</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: CRIAR OU RENOMEAR FICHA DE TREINO                            -->
+  <!-- ===================================================================== -->
+  <div id="modalWorkout" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-surface-900 border border-surface-700 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalWorkoutTitle" class="text-lg font-bold text-white">Nova Ficha de Treino</h3>
+        <button type="button" class="close-modal p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-surface-800">✕</button>
+      </div>
+      <form id="formWorkout" class="space-y-4">
+        <input type="hidden" id="inputEditWorkoutId" />
+        <div>
+          <label for="inputWorkoutName" class="block text-xs font-semibold text-zinc-300 mb-1.5">Nome da Ficha</label>
+          <input
+            type="text"
+            id="inputWorkoutName"
+            placeholder="Ex.: Treino D - Glúteos e Posterior"
+            required
+            class="w-full px-3.5 py-3 rounded-xl bg-surface-800 border border-surface-700 text-white placeholder-zinc-500 focus:outline-none focus:border-accent-400 text-sm"
+          />
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" class="close-modal flex-1 py-3 rounded-xl bg-surface-800 text-zinc-300 font-semibold text-sm">Cancelar</button>
+          <button type="submit" id="btnSubmitWorkout" class="flex-1 py-3 rounded-xl bg-accent-500 hover:bg-accent-600 border border-accent-400 text-[#141519] font-extrabold text-sm">Salvar Ficha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: ADICIONAR OU EDITAR EXERCÍCIO                                -->
+  <!-- ===================================================================== -->
+  <div id="modalExercise" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-surface-900 border border-surface-700 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalExerciseTitle" class="text-lg font-bold text-white">Novo Exercício</h3>
+        <button type="button" class="close-modal p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-surface-800">✕</button>
+      </div>
+      <form id="formExercise" class="space-y-3.5">
+        <input type="hidden" id="inputExerciseId" />
+        <div>
+          <label for="inputExerciseName" class="block text-xs font-semibold text-zinc-300 mb-1">Nome do Exercício</label>
+          <input
+            type="text"
+            id="inputExerciseName"
+            placeholder="Ex.: Leg Press 45°"
+            required
+            class="w-full px-3.5 py-3 rounded-xl bg-surface-800 border border-surface-700 text-white placeholder-zinc-500 focus:outline-none focus:border-accent-400 text-sm"
+          />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="inputExerciseSets" class="block text-xs font-semibold text-zinc-300 mb-1">Séries Alvo</label>
+            <input
+              type="number"
+              id="inputExerciseSets"
+              value="4"
+              min="1"
+              max="20"
+              required
+              class="w-full px-3 py-3 rounded-xl bg-surface-800 border border-surface-700 text-white text-center font-bold focus:outline-none focus:border-accent-400 text-sm"
+            />
+          </div>
+          <div>
+            <label for="inputExerciseReps" class="block text-xs font-semibold text-zinc-300 mb-1">Reps Alvo</label>
+            <input
+              type="text"
+              id="inputExerciseReps"
+              value="8-12"
+              placeholder="8-12"
+              required
+              class="w-full px-3 py-3 rounded-xl bg-surface-800 border border-surface-700 text-white text-center font-bold focus:outline-none focus:border-accent-400 text-sm"
+            />
+          </div>
+          <div>
+            <label for="inputExerciseRest" class="block text-xs font-semibold text-zinc-300 mb-1">Descanso (s)</label>
+            <input
+              type="number"
+              id="inputExerciseRest"
+              value="90"
+              min="5"
+              max="600"
+              step="5"
+              required
+              class="w-full px-3 py-3 rounded-xl bg-surface-800 border border-surface-700 text-white text-center font-bold focus:outline-none focus:border-accent-400 text-sm"
+            />
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" class="close-modal flex-1 py-3 rounded-xl bg-surface-800 text-zinc-300 font-semibold text-sm">Cancelar</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-accent-500 hover:bg-accent-600 border border-accent-400 text-[#141519] font-extrabold text-sm">Salvar Exercício</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: BACKUP (CÓPIA DE SEGURANÇA EM ARQUIVO ÚNICO)                 -->
+  <!-- ===================================================================== -->
+  <div id="modalBackup" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-surface-900 border border-surface-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-white">Backup (Cópia de Segurança)</h3>
+          <p class="text-xs text-accent-400 text-outline-charcoal">Seus treinos já salvam sozinhos neste aparelho</p>
+        </div>
+        <button type="button" class="close-modal p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-surface-800">✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-surface-800 border border-surface-700 text-xs text-zinc-200 leading-relaxed">
+        Salva todas as suas fichas, exercícios, registros de peso/repetições, anotações e conclusões semanais em um único arquivo para guardar ou transferir de celular.
+      </div>
+
+      <div class="space-y-2.5">
+        <button
+          id="btnExportData"
+          type="button"
+          class="w-full py-3.5 px-4 rounded-xl bg-accent-500 hover:bg-accent-600 border border-accent-400 text-[#141519] font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-accent-500/20 transition"
+        >
+          <span>⬇</span> Exportar Backup (.json)
+        </button>
+
+        <label class="w-full py-3.5 px-4 rounded-xl bg-surface-800 hover:bg-surface-700 border border-surface-700 text-zinc-100 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+          <span>⬆</span> Restaurar Backup (.json)
+          <input type="file" id="inputImportFile" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <hr class="border-surface-700 my-2" />
+
+        <button
+          id="btnResetAllData"
+          type="button"
+          class="w-full py-3 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 font-semibold text-xs transition"
+        >
+          Restaurar Dados de Exemplo (Apagar Tudo)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DE CONFIRMAÇÃO CUSTOMIZADO (SUBSTITUI confirm() NATIVO)         -->
+  <!-- ===================================================================== -->
+  <div id="modalConfirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-surface-900 border border-surface-700 p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold text-white">Confirmar ação</h3>
+      <p id="confirmMessage" class="text-sm text-zinc-300 leading-relaxed">Tem certeza?</p>
+      <div class="flex gap-2 pt-1">
+        <button id="btnConfirmCancel" type="button" class="flex-1 py-3 rounded-xl bg-surface-800 text-zinc-300 font-semibold text-sm">Cancelar</button>
+        <button id="btnConfirmOk" type="button" class="flex-1 py-3 rounded-xl bg-red-500 text-white font-bold text-sm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST DE FEEDBACK VISUAL (SUBSTITUI alert() NATIVO)                   -->
+  <!-- ===================================================================== -->
+  <div
+    id="toastNotification"
+    class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 px-4 py-2.5 rounded-full bg-accent-500 border border-accent-400 text-[#141519] font-extrabold text-xs shadow-xl shadow-accent-500/25 flex items-center gap-2 whitespace-nowrap"
+  >
+    <span id="toastIcon">✓</span>
+    <span id="toastText">Série registrada!</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA COMPLETA DA APLICAÇÃO EM JAVASCRIPT PURO                       -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'meu_treino_app_v1';
+
+      // ===================================================================
+      // 1. UTILITÁRIOS DE SEGURANÇA, FORMATAÇÃO E FEEDBACK
+      // ===================================================================
+      function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function generateId(prefix = 'id') {
+        return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function formatDateTime(isoString) {
+        if (!isoString) return '';
+        const d = new Date(isoString);
+        if (isNaN(d.getTime())) return '';
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const hours = String(d.getHours()).padStart(2, '0');
+        const minutes = String(d.getMinutes()).padStart(2, '0');
+        return `${day}/${month} às ${hours}:${minutes}`;
+      }
+
+      function isToday(isoString) {
+        if (!isoString) return false;
+        const d = new Date(isoString);
+        const now = new Date();
+        return (
+          d.getDate() === now.getDate() &&
+          d.getMonth() === now.getMonth() &&
+          d.getFullYear() === now.getFullYear()
+        );
+      }
+
+      let toastTimeout = null;
+      function showToast(message, icon = '✓') {
+        const toast = document.getElementById('toastNotification');
+        const iconEl = document.getElementById('toastIcon');
+        const textEl = document.getElementById('toastText');
+        if (!toast || !iconEl || !textEl) return;
+
+        iconEl.textContent = icon;
+        textEl.textContent = message;
+        toast.classList.remove('opacity-0', '-translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', '-translate-y-2');
+        }, 2300);
+      }
+
+      function askConfirm(title, message) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('modalConfirm');
+          const titleEl = document.getElementById('confirmTitle');
+          const msgEl = document.getElementById('confirmMessage');
+          const btnCancel = document.getElementById('btnConfirmCancel');
+          const btnOk = document.getElementById('btnConfirmOk');
+
+          titleEl.textContent = title;
+          msgEl.textContent = message;
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+
+          function cleanup(result) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            btnCancel.removeEventListener('click', onCancel);
+            btnOk.removeEventListener('click', onOk);
+            resolve(result);
+          }
+
+          function onCancel() { cleanup(false); }
+          function onOk() { cleanup(true); }
+
+          btnCancel.addEventListener('click', onCancel);
+          btnOk.addEventListener('click', onOk);
+        });
+      }
+
+      // ===================================================================
+      // 2. DADOS INICIAIS DE EXEMPLO (PARA TESTAR IMEDIATAMENTE)
+      // ===================================================================
+      function createDefaultState() {
+        const now = new Date();
+        const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+
+        return {
+          activeWorkoutId: 'treino-a',
+          autoStartRest: true,
+          workouts: [
+            {
+              id: 'treino-a',
+              name: 'Treino A',
+              completions: [],
+              exercises: [
+                {
+                  id: 'ex-1',
+                  name: 'Agachamento Frontal',
+                  targetSets: 4,
+                  targetReps: '8-10',
+                  restSeconds: 90,
+                  note: 'Manter cotovelos altos e descer controlando 2s.',
+                  history: [
+                    { id: 's-101', weight: 40, reps: 10, date: yesterday },
+                    { id: 's-102', weight: 45, reps: 8, date: yesterday }
+                  ]
+                },
+                {
+                  id: 'ex-2',
+                  name: 'Supino Inclinado com Halteres',
+                  targetSets: 4,
+                  targetReps: '8-12',
+                  restSeconds: 90,
+                  note: 'Banco no furo 3. Escápulas bem encaixadas.',
+                  history: [
+                    { id: 's-201', weight: 16, reps: 10, date: yesterday }
+                  ]
+                },
+                {
+                  id: 'ex-3',
+                  name: 'Remada Curvada',
+                  targetSets: 3,
+                  targetReps: '10-12',
+                  restSeconds: 60,
+                  note: 'Pegada pronada, puxar em direção ao umbigo.',
+                  history: [
+                    { id: 's-301', weight: 30, reps: 12, date: yesterday }
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'treino-b',
+              name: 'Treino B',
+              completions: [],
+              exercises: [
+                {
+                  id: 'ex-4',
+                  name: 'Levantamento Terra Romeno (RDL)',
+                  targetSets: 4,
+                  targetReps: '8-10',
+                  restSeconds: 120,
+                  note: 'Joelho semi-flexionado, sentir alongar posterior.',
+                  history: []
+                },
+                {
+                  id: 'ex-5',
+                  name: 'Puxada Alta na Polia',
+                  targetSets: 4,
+                  targetReps: '10-12',
+                  restSeconds: 75,
+                  note: 'Peito aberto, puxar barra até a parte superior do peito.',
+                  history: []
+                }
+              ]
+            },
+            {
+              id: 'treino-c',
+              name: 'Treino C',
+              completions: [],
+              exercises: [
+                {
+                  id: 'ex-6',
+                  name: 'Desenvolvimento com Halteres',
+                  targetSets: 4,
+                  targetReps: '8-12',
+                  restSeconds: 90,
+                  note: 'Banco a 80°, não bater os halteres no topo.',
+                  history: []
+                }
+              ]
+            }
+          ]
+        };
+      }
+
+      // ===================================================================
+      // 3. LÓGICA DE CALENDÁRIO SEMANAL (SEGUNDA A DOMINGO)
+      // ===================================================================
+      function getCurrentWeekStart(referenceDate = new Date()) {
+        const d = new Date(referenceDate);
+        d.setHours(0, 0, 0, 0);
+        // getDay(): 0 = Domingo, 1 = Segunda, ..., 6 = Sábado
+        const day = d.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        d.setDate(d.getDate() + diffToMonday);
+        return d;
+      }
+
+      function getCurrentWeekEnd(referenceDate = new Date()) {
+        const start = getCurrentWeekStart(referenceDate);
+        const end = new Date(start);
+        end.setDate(start.getDate() + 7);
+        return end; // Início da próxima segunda-feira (exclusivo)
+      }
+
+      function isWorkoutCompletedThisWeek(workout) {
+        if (!workout || !Array.isArray(workout.completions)) return false;
+        const weekStart = getCurrentWeekStart().getTime();
+        const weekEnd = getCurrentWeekEnd().getTime();
+
+        return workout.completions.some((isoDate) => {
+          const ts = new Date(isoDate).getTime();
+          return !isNaN(ts) && ts >= weekStart && ts < weekEnd;
+        });
+      }
+
+      function getThisWeekCompletionDate(workout) {
+        if (!workout || !Array.isArray(workout.completions)) return null;
+        const weekStart = getCurrentWeekStart().getTime();
+        const weekEnd = getCurrentWeekEnd().getTime();
+
+        const matches = workout.completions
+          .filter((isoDate) => {
+            const ts = new Date(isoDate).getTime();
+            return !isNaN(ts) && ts >= weekStart && ts < weekEnd;
+          })
+          .sort();
+
+        return matches.length ? matches[matches.length - 1] : null;
+      }
+
+      // ===================================================================
+      // 4. ESTADO GLOBAL & PERSISTÊNCIA NO LOCALSTORAGE
+      // ===================================================================
+      let appState = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const initial = createDefaultState();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+            return initial;
+          }
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.workouts)) {
+            return createDefaultState();
+          }
+          parsed.workouts.forEach((w) => {
+            if (!Array.isArray(w.completions)) w.completions = [];
+            if (!Array.isArray(w.exercises)) w.exercises = [];
+          });
+          return parsed;
+        } catch (err) {
+          console.error('Erro ao ler dados salvos:', err);
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          showToast('Erro ao salvar no navegador', '⚠');
+          console.error(err);
+        }
+      }
+
+      function getActiveWorkout() {
+        if (!appState.workouts.length) return null;
+        let found = appState.workouts.find(w => w.id === appState.activeWorkoutId);
+        if (!found) {
+          found = appState.workouts[0];
+          appState.activeWorkoutId = found.id;
+          saveState();
+        }
+        return found;
+      }
+
+      // ===================================================================
+      // 5. CRONÔMETRO DE DESCANSO COM TIMESTAMP REAL + ALERTA SONORO
+      // ===================================================================
+      const timerState = {
+        defaultDuration: 90,
+        remainingSeconds: 90,
+        endTimestamp: null,
+        isRunning: false,
+        intervalId: null
+      };
+
+      function playFinishBeep() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+
+          // Sequência de 3 bipes curtos e nítidos
+          [0, 0.22, 0.44].forEach((offset, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(idx === 2 ? 1046.5 : 880, now + offset);
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.28, now + offset + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.16);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.17);
+          });
+        } catch (e) {
+          // Ignora bloqueio de áudio caso navegador exija interação
+        }
+
+        if (navigator.vibrate) {
+          try {
+            navigator.vibrate([200, 100, 200, 100, 300]);
+          } catch (e) {}
+        }
+      }
+
+      function formatSecondsMMSS(totalSec) {
+        const clamped = Math.max(0, Math.ceil(totalSec));
+        const mins = Math.floor(clamped / 60);
+        const secs = clamped % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function updateTimerUI(finished = false) {
+        const bar = document.getElementById('restTimerBar');
+        const display = document.getElementById('timerDisplay');
+        const dot = document.getElementById('timerStatusDot');
+        const label = document.getElementById('timerStatusLabel');
+        const toggleIcon = document.getElementById('timerToggleIcon');
+        const toggleText = document.getElementById('timerToggleText');
+
+        display.textContent = formatSecondsMMSS(timerState.remainingSeconds);
+
+        if (finished) {
+          bar.classList.add('timer-finished');
+          dot.className = 'w-2 h-2 rounded-full bg-accent-400 animate-ping';
+          label.textContent = 'Descanso Concluído!';
+          label.className = 'text-[11px] font-bold uppercase tracking-wider text-accent-400 text-outline-charcoal';
+          toggleIcon.textContent = '▶';
+          toggleText.textContent = 'Iniciar';
+          return;
+        }
+
+        bar.classList.remove('timer-finished');
+
+        if (timerState.isRunning) {
+          bar.classList.add('border-accent-500/70');
+          bar.classList.remove('border-surface-700');
+          dot.className = 'w-2 h-2 rounded-full bg-accent-400 animate-pulse';
+          label.textContent = 'Descansando...';
+          label.className = 'text-[11px] font-bold uppercase tracking-wider text-accent-400 text-outline-charcoal';
+          toggleIcon.textContent = '❚❚';
+          toggleText.textContent = 'Pausar';
+        } else {
+          bar.classList.remove('border-accent-500/70');
+          bar.classList.add('border-surface-700');
+          dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+          label.textContent = 'Descanso';
+          label.className = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-400';
+          toggleIcon.textContent = '▶';
+          toggleText.textContent = 'Iniciar';
+        }
+      }
+
+      function tickTimer() {
+        if (!timerState.isRunning || !timerState.endTimestamp) return;
+        const diffMs = timerState.endTimestamp - Date.now();
+        if (diffMs <= 0) {
+          timerState.isRunning = false;
+          timerState.endTimestamp = null;
+          timerState.remainingSeconds = 0;
+          clearInterval(timerState.intervalId);
+          timerState.intervalId = null;
+          updateTimerUI(true);
+          playFinishBeep();
+          showToast('Tempo de descanso finalizado! Bora pra próxima!', '⏱');
+          return;
+        }
+        timerState.remainingSeconds = Math.ceil(diffMs / 1000);
+        updateTimerUI(false);
+      }
+
+      function startTimer(seconds = null) {
+        if (typeof seconds === 'number' && seconds > 0) {
+          timerState.defaultDuration = seconds;
+          timerState.remainingSeconds = seconds;
+        } else if (timerState.remainingSeconds <= 0) {
+          timerState.remainingSeconds = timerState.defaultDuration || 90;
+        }
+
+        timerState.endTimestamp = Date.now() + timerState.remainingSeconds * 1000;
+        timerState.isRunning = true;
+
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = setInterval(tickTimer, 250);
+        updateTimerUI(false);
+      }
+
+      function pauseTimer() {
+        if (!timerState.isRunning) return;
+        tickTimer();
+        timerState.isRunning = false;
+        timerState.endTimestamp = null;
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+        updateTimerUI(false);
+      }
+
+      function resetTimer() {
+        timerState.isRunning = false;
+        timerState.endTimestamp = null;
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+        timerState.remainingSeconds = timerState.defaultDuration || 90;
+        updateTimerUI(false);
+      }
+
+      function adjustTimerSeconds(delta) {
+        if (timerState.isRunning && timerState.endTimestamp) {
+          const currentRem = Math.max(0, Math.ceil((timerState.endTimestamp - Date.now()) / 1000));
+          const nextRem = Math.max(5, currentRem + delta);
+          timerState.endTimestamp = Date.now() + nextRem * 1000;
+          timerState.remainingSeconds = nextRem;
+          updateTimerUI(false);
+        } else {
+          timerState.remainingSeconds = Math.max(5, (timerState.remainingSeconds || 0) + delta);
+          timerState.defaultDuration = timerState.remainingSeconds;
+          updateTimerUI(false);
+        }
+      }
+
+      // Eventos dos botões do cronômetro
+      document.getElementById('btnTimerToggle').addEventListener('click', () => {
+        if (timerState.isRunning) {
+          pauseTimer();
+        } else {
+          startTimer();
+        }
+      });
+
+      document.getElementById('btnTimerReset').addEventListener('click', resetTimer);
+      document.getElementById('btnTimerMinus15').addEventListener('click', () => adjustTimerSeconds(-15));
+      document.getElementById('btnTimerPlus15').addEventListener('click', () => adjustTimerSeconds(15));
+
+      document.querySelectorAll('.timer-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sec = parseInt(btn.dataset.preset, 10) || 90;
+          startTimer(sec);
+        });
+      });
+
+      // Atualiza imediatamente ao voltar para a aba/desbloquear tela do celular
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && timerState.isRunning) {
+          tickTimer();
+        }
+      });
+
+      // ===================================================================
+      // 6. RENDERIZAÇÃO DAS FICHAS NO CABEÇALHO
+      //    Verde (#22c55e) = Concluída na semana | Cinza = Pendente na semana
+      //    Borda Rosa Claro (#fbcfe8) = Ficha ativa selecionada no momento
+      // ===================================================================
+      function renderWorkoutTabs() {
+        const container = document.getElementById('workoutTabsContainer');
+        const progressLabel = document.getElementById('weeklyProgressLabel');
+        container.innerHTML = '';
+
+        const totalWorkouts = appState.workouts.length;
+        const completedCount = appState.workouts.filter(isWorkoutCompletedThisWeek).length;
+        progressLabel.textContent = `Semana atual: ${completedCount}/${totalWorkouts} ${completedCount === 1 ? 'concluída' : 'concluídas'}`;
+        progressLabel.className = completedCount > 0 && completedCount === totalWorkouts
+          ? 'font-bold text-[#22c55e]'
+          : 'font-semibold text-zinc-300';
+
+        appState.workouts.forEach((workout) => {
+          const isSelected = workout.id === appState.activeWorkoutId;
+          const isDoneWeek = isWorkoutCompletedThisWeek(workout);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+
+          // Verde semântico (#22c55e) exclusivo para concluídas na semana;
+          // Cinza profundo para pendentes na semana;
+          // Contorno rosa claro (#fbcfe8) indica qual ficha está aberta agora.
+          let colorClasses = '';
+          if (isDoneWeek) {
+            colorClasses = isSelected
+              ? 'bg-[#22c55e]/25 text-white border-2 border-[#fbcfe8] shadow-lg shadow-[#f472b6]/20 ring-2 ring-[#fbcfe8]/35'
+              : 'bg-[#22c55e]/20 hover:bg-[#22c55e]/30 text-[#4ade80] border border-[#22c55e]/60';
+          } else {
+            colorClasses = isSelected
+              ? 'bg-[#f472b6]/20 text-[#fbcfe8] text-outline-charcoal border-2 border-[#fbcfe8] shadow-lg shadow-[#f472b6]/20 ring-2 ring-[#fbcfe8]/35'
+              : 'bg-surface-800 hover:bg-surface-700 text-zinc-400 border border-surface-700';
+          }
+
+          btn.className = `px-3.5 py-2 rounded-xl font-bold text-xs whitespace-nowrap flex items-center gap-1.5 transition active:scale-95 shrink-0 ${colorClasses}`;
+
+          const statusIcon = isDoneWeek
+            ? '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#22c55e] text-zinc-950 text-[10px] font-black">✓</span>'
+            : `<span class="inline-block w-2 h-2 rounded-full ${isSelected ? 'bg-[#fbcfe8]' : 'bg-zinc-500'}"></span>`;
+
+          const activeCaret = isSelected ? '<span class="text-[10px] text-[#fbcfe8] ml-0.5">▼</span>' : '';
+
+          btn.innerHTML = `${statusIcon}<span>${escapeHtml(workout.name)}</span>${activeCaret}`;
+
+          btn.addEventListener('click', () => {
+            appState.activeWorkoutId = workout.id;
+            saveState();
+            renderAll();
+          });
+
+          container.appendChild(btn);
+        });
+
+        // Botão "+ Ficha" integrado ao lado das fichas no cabeçalho
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'px-3 py-2 rounded-xl bg-surface-900 hover:bg-surface-800 active:scale-95 border border-dashed border-surface-700 hover:border-accent-400/70 text-zinc-300 font-semibold text-xs whitespace-nowrap flex items-center gap-1 shrink-0 transition';
+        addBtn.innerHTML = '<span class="text-accent-500 font-bold">+</span> Ficha';
+        addBtn.addEventListener('click', () => openWorkoutModal(null));
+        container.appendChild(addBtn);
+      }
+
+      // ===================================================================
+      // 7. RENDERIZAÇÃO DA FICHA ATIVA E DOS EXERCÍCIOS
+      // ===================================================================
+      function renderExercises() {
+        const workout = getActiveWorkout();
+        const headerBar = document.getElementById('workoutHeaderBar');
+        const listEl = document.getElementById('exercisesList');
+        const btnAddEx = document.getElementById('btnOpenAddExercise');
+
+        if (!workout) {
+          headerBar.classList.add('hidden');
+          btnAddEx.classList.add('hidden');
+          listEl.innerHTML = `
+            <div class="p-8 rounded-2xl bg-surface-900 border border-surface-700 text-center space-y-3">
+              <p class="text-zinc-300 font-semibold">Nenhuma ficha cadastrada ainda.</p>
+              <p class="text-xs text-zinc-400">Toque em <strong class="text-accent-400 text-outline-charcoal">+ Ficha</strong> no cabeçalho acima para criar seu Treino A.</p>
+            </div>
+          `;
+          return;
+        }
+
+        headerBar.classList.remove('hidden');
+        btnAddEx.classList.remove('hidden');
+        document.getElementById('activeWorkoutTitle').textContent = workout.name;
+        document.getElementById('toggleAutoRest').checked = !!appState.autoStartRest;
+
+        // Atualiza status semanal da ficha ativa
+        const isDoneWeek = isWorkoutCompletedThisWeek(workout);
+        const completionDate = getThisWeekCompletionDate(workout);
+        const badgeEl = document.getElementById('activeWorkoutWeekBadge');
+        const btnDone = document.getElementById('btnToggleWorkoutWeekDone');
+        const btnDoneIcon = document.getElementById('btnWorkoutDoneIcon');
+        const btnDoneText = document.getElementById('btnWorkoutDoneText');
+
+        if (isDoneWeek) {
+          badgeEl.textContent = completionDate
+            ? `Concluída (${formatDateTime(completionDate)})`
+            : 'Concluída na semana';
+          badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#22c55e]/20 text-[#4ade80] border border-[#22c55e]/45';
+
+          btnDone.className = 'w-full py-3 px-4 rounded-xl bg-[#22c55e]/20 hover:bg-[#22c55e]/30 border border-[#22c55e]/50 text-[#4ade80] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition active:scale-[0.99]';
+          btnDoneIcon.textContent = '✓';
+          btnDoneText.textContent = 'Ficha concluída esta semana (toque para desfazer)';
+        } else {
+          badgeEl.textContent = 'Pendente na semana';
+          badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-800 text-zinc-400 border border-surface-700';
+
+          btnDone.className = 'w-full py-3 px-4 rounded-xl bg-accent-500 hover:bg-accent-600 border border-accent-400 text-[#141519] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-accent-500/20 transition active:scale-[0.99]';
+          btnDoneIcon.textContent = '✓';
+          btnDoneText.textContent = 'Concluir treino de hoje';
+        }
+
+        if (!workout.exercises.length) {
+          listEl.innerHTML = `
+            <div class="p-6 rounded-2xl bg-surface-900 border border-surface-700 text-center">
+              <p class="text-sm text-zinc-300 font-medium">Esta ficha ainda não tem exercícios.</p>
+              <p class="text-xs text-zinc-500 mt-1">Use o botão abaixo para adicionar o primeiro exercício.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = workout.exercises.map((ex, index) => {
+          const history = Array.isArray(ex.history) ? ex.history : [];
+          const lastSet = history.length ? history[history.length - 1] : null;
+          const todaySetsCount = history.filter(s => isToday(s.date)).length;
+          const recentSets = history.slice(-5).reverse();
+
+          // Pré-preenchimento com a última carga/reps usados
+          const defaultWeight = lastSet ? lastSet.weight : 20;
+          const defaultReps = lastSet ? lastSet.reps : 10;
+
+          return `
+            <article class="rounded-2xl bg-surface-900 border border-surface-700/95 p-4 shadow-lg space-y-3.5" data-exercise-id="${escapeHtml(ex.id)}">
+              <!-- Topo do Card: Nome do Exercício + Meta + Editar/Excluir -->
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-accent-500/20 text-accent-400 text-outline-charcoal border border-accent-400/40">#${index + 1}</span>
+                    <h3 class="text-base font-bold text-white leading-snug">${escapeHtml(ex.name)}</h3>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-zinc-400">
+                    <span class="px-2 py-0.5 rounded-md bg-surface-800 border border-surface-700 text-zinc-300 font-medium">
+                      Hoje: <strong class="text-white">${todaySetsCount}</strong>/${escapeHtml(ex.targetSets)} séries • Meta ${escapeHtml(ex.targetReps)} reps
+                    </span>
+                    <button
+                      type="button"
+                      class="btn-start-ex-rest px-2 py-0.5 rounded-md bg-accent-500/20 hover:bg-accent-500/30 border border-accent-400/45 text-accent-400 text-outline-charcoal font-bold flex items-center gap-1 transition"
+                      data-rest="${escapeHtml(ex.restSeconds)}"
+                      title="Iniciar cronômetro com descanso deste exercício"
+                    >
+                      ⏱ ${escapeHtml(ex.restSeconds)}s
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Ações Editar / Excluir Exercício -->
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    class="btn-edit-exercise p-2 rounded-xl text-zinc-400 hover:text-accent-400 hover:bg-surface-800 transition"
+                    data-id="${escapeHtml(ex.id)}"
+                    title="Editar exercício"
+                    aria-label="Editar exercício"
+                  >
+                    ✎
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-delete-exercise p-2 rounded-xl text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition"
+                    data-id="${escapeHtml(ex.id)}"
+                    title="Excluir exercício"
+                    aria-label="Excluir exercício"
+                  >
+                    🗑
+                  </button>
+                </div>
+              </div>
+
+              <!-- Destaque da ÚLTIMA SÉRIE Executada -->
+              <div class="p-3 rounded-xl bg-surface-950/90 border border-surface-700 flex items-center justify-between gap-2">
+                ${
+                  lastSet
+                    ? `
+                      <div>
+                        <span class="text-[10px] uppercase tracking-wider font-extrabold text-accent-400 text-outline-charcoal block">Última Série Registrada</span>
+                        <div class="text-sm font-extrabold text-white mt-0.5">
+                          ${escapeHtml(lastSet.weight)} kg <span class="text-zinc-500 font-normal">×</span> ${escapeHtml(lastSet.reps)} reps
+                        </div>
+                      </div>
+                      <span class="text-[11px] text-zinc-400 text-right">${formatDateTime(lastSet.date)}</span>
+                    `
+                    : `
+                      <div class="text-xs text-zinc-400">
+                        <span class="font-semibold text-zinc-300">Sem registros ainda.</span> Salve sua primeira série abaixo!
+                      </div>
+                    `
+                }
+              </div>
+
+              <!-- Controles Rápidos para Registrar Nova Série (Toque com uma mão) -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- Controle de Peso (kg) com botões -2.5 / -1 / +1 / +2.5 -->
+                <div class="p-2.5 rounded-xl bg-surface-800 border border-surface-700">
+                  <label class="block text-[11px] font-semibold text-zinc-400 text-center mb-1.5">CARGA (kg)</label>
+                  <div class="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      class="btn-step-weight px-2 h-11 rounded-xl bg-surface-900 hover:bg-surface-700 active:scale-95 border border-surface-700 text-zinc-300 font-bold text-[11px] transition"
+                      data-step="-2.5"
+                    >
+                      -2.5
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-step-weight px-2 h-11 rounded-xl bg-surface-900 hover:bg-surface-700 active:scale-95 border border-surface-700 text-zinc-200 font-bold text-xs transition"
+                      data-step="-1"
+                    >
+                      -1
+                    </button>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      value="${escapeHtml(defaultWeight)}"
+                      class="input-set-weight w-14 text-center bg-transparent text-xl font-extrabold text-white focus:outline-none"
+                      aria-label="Peso em kg"
+                    />
+                    <button
+                      type="button"
+                      class="btn-step-weight px-2 h-11 rounded-xl bg-surface-900 hover:bg-surface-700 active:scale-95 border border-surface-700 text-zinc-200 font-bold text-xs transition"
+                      data-step="1"
+                    >
+                      +1
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-step-weight px-2 h-11 rounded-xl bg-surface-900 hover:bg-surface-700 active:scale-95 border border-surface-700 text-zinc-300 font-bold text-[11px] transition"
+                      data-step="2.5"
+                    >
+                      +2.5
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Controle de Repetições -->
+                <div class="p-2.5 rounded-xl bg-surface-800 border border-surface-700">
+                  <label class="block text-[11px] font-semibold text-zinc-400 text-center mb-1.5">REPETIÇÕES</label>
+                  <div class="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      class="btn-step-reps w-11 h-11 rounded-xl bg-surface-900 hover:bg-surface-700 active:scale-95 border border-surface-700 text-zinc-200 font-bold text-sm transition"
+                      data-step="-1"
+                    >
+                      -1
+                    </button>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      value="${escapeHtml(defaultReps)}"
+                      class="input-set-reps w-full text-center bg-transparent text-xl font-extrabold text-white focus:outline-none"
+                      aria-label="Número de repetições"
+                    />
+                    <button
+                      type="button"
+                      class="btn-step-reps w-11 h-11 rounded-xl bg-surface-900 hover:bg-surface-700 active:scale-95 border border-surface-700 text-zinc-200 font-bold text-sm transition"
+                      data-step="1"
+                    >
+                      +1
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Botão Principal: Salvar Série -->
+              <button
+                type="button"
+                class="btn-save-set w-full py-3.5 rounded-xl bg-accent-500 hover:bg-accent-600 active:scale-[0.99] border border-accent-400 text-[#141519] font-extrabold text-sm shadow-md shadow-accent-500/20 flex items-center justify-center gap-2 transition"
+                data-id="${escapeHtml(ex.id)}"
+              >
+                <span>+</span> Salvar Série
+              </button>
+
+              <!-- Campo de Anotação Rápida (Auto-save) -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-[11px] font-semibold text-zinc-400">📝 Anotações (banco, pegada, ajuste)</label>
+                  <span class="note-saved-badge text-[10px] font-bold text-accent-400 text-outline-charcoal opacity-0 transition-opacity">Salvo</span>
+                </div>
+                <textarea
+                  rows="2"
+                  placeholder="Ex.: Banco no nível 4, descer até 90°..."
+                  class="input-exercise-note w-full px-3 py-2 rounded-xl bg-surface-950/90 border border-surface-700 focus:border-accent-400 focus:outline-none text-xs text-zinc-200 placeholder-zinc-500 resize-none"
+                  data-id="${escapeHtml(ex.id)}"
+                >${escapeHtml(ex.note || '')}</textarea>
+              </div>
+
+              <!-- Histórico Recente Colapsável -->
+              ${
+                recentSets.length
+                  ? `
+                    <details class="group pt-1 border-t border-surface-700/80">
+                      <summary class="list-none flex items-center justify-between cursor-pointer text-xs text-zinc-400 hover:text-accent-400 py-1">
+                        <span>Histórico recente (${history.length} ${history.length === 1 ? 'série' : 'séries'})</span>
+                        <span class="group-open:rotate-180 transition-transform">▾</span>
+                      </summary>
+                      <ul class="mt-2 space-y-1.5">
+                        ${recentSets.map(s => `
+                          <li class="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-surface-950/80 border border-surface-700/50 text-zinc-300">
+                            <span><strong>${escapeHtml(s.weight)} kg</strong> × ${escapeHtml(s.reps)} reps</span>
+                            <div class="flex items-center gap-2">
+                              <span class="text-[11px] text-zinc-500">${formatDateTime(s.date)}</span>
+                              <button
+                                type="button"
+                                class="btn-delete-set text-zinc-600 hover:text-red-400 px-1"
+                                data-ex-id="${escapeHtml(ex.id)}"
+                                data-set-id="${escapeHtml(s.id)}"
+                                title="Apagar este registro"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </li>
+                        `).join('')}
+                      </ul>
+                    </details>
+                  `
+                  : ''
+              }
+            </article>
+          `;
+        }).join('');
+
+        bindExerciseEvents();
+      }
+
+      // ===================================================================
+      // 8. EVENTOS DOS CARDS DE EXERCÍCIO
+      // ===================================================================
+      function bindExerciseEvents() {
+        const workout = getActiveWorkout();
+        if (!workout) return;
+
+        // Botões -2.5 / -1 / +1 / +2.5 kg
+        document.querySelectorAll('.btn-step-weight').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const card = btn.closest('article');
+            const input = card.querySelector('.input-set-weight');
+            const step = parseFloat(btn.dataset.step);
+            const current = parseFloat(input.value) || 0;
+            const next = Math.max(0, Math.round((current + step) * 10) / 10);
+            input.value = next;
+          });
+        });
+
+        // Botões +1 rep / -1 rep
+        document.querySelectorAll('.btn-step-reps').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const card = btn.closest('article');
+            const input = card.querySelector('.input-set-reps');
+            const step = parseInt(btn.dataset.step, 10);
+            const current = parseInt(input.value, 10) || 1;
+            input.value = Math.max(1, current + step);
+          });
+        });
+
+        // Salvar Série
+        document.querySelectorAll('.btn-save-set').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const exId = btn.dataset.id;
+            const card = btn.closest('article');
+            const weight = parseFloat(card.querySelector('.input-set-weight').value);
+            const reps = parseInt(card.querySelector('.input-set-reps').value, 10);
+
+            if (isNaN(weight) || weight < 0 || isNaN(reps) || reps < 1) {
+              showToast('Informe peso e repetições válidos', '⚠');
+              return;
+            }
+
+            const exercise = workout.exercises.find(e => e.id === exId);
+            if (!exercise) return;
+
+            if (!Array.isArray(exercise.history)) exercise.history = [];
+            exercise.history.push({
+              id: generateId('set'),
+              weight,
+              reps,
+              date: new Date().toISOString()
+            });
+
+            saveState();
+            renderExercises();
+
+            if (appState.autoStartRest) {
+              const restSec = parseInt(exercise.restSeconds, 10) || 90;
+              startTimer(restSec);
+              showToast(`Série salva! Descanso de ${restSec}s iniciado`, '✓');
+            } else {
+              showToast(`Série salva: ${weight}kg × ${reps}`, '✓');
+            }
+          });
+        });
+
+        // Auto-save das anotações por exercício
+        document.querySelectorAll('.input-exercise-note').forEach((textarea) => {
+          let noteTimer = null;
+          textarea.addEventListener('input', () => {
+            const exId = textarea.dataset.id;
+            const exercise = workout.exercises.find(e => e.id === exId);
+            if (!exercise) return;
+
+            exercise.note = textarea.value;
+            clearTimeout(noteTimer);
+            noteTimer = setTimeout(() => {
+              saveState();
+              const badge = textarea.parentElement.querySelector('.note-saved-badge');
+              if (badge) {
+                badge.classList.remove('opacity-0');
+                setTimeout(() => badge.classList.add('opacity-0'), 1400);
+              }
+            }, 350);
+          });
+        });
+
+        // Iniciar descanso específico do exercício
+        document.querySelectorAll('.btn-start-ex-rest').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sec = parseInt(btn.dataset.rest, 10) || 90;
+            startTimer(sec);
+            showToast(`Descanso iniciado: ${sec}s`, '⏱');
+          });
+        });
+
+        // Editar exercício
+        document.querySelectorAll('.btn-edit-exercise').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const ex = workout.exercises.find(e => e.id === btn.dataset.id);
+            if (!ex) return;
+            openExerciseModal(ex);
+          });
+        });
+
+        // Excluir exercício
+        document.querySelectorAll('.btn-delete-exercise').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const ex = workout.exercises.find(e => e.id === btn.dataset.id);
+            if (!ex) return;
+            const confirmed = await askConfirm(
+              'Excluir exercício?',
+              `Deseja remover "${ex.name}" e todo o histórico de séries dele?`
+            );
+            if (!confirmed) return;
+
+            workout.exercises = workout.exercises.filter(e => e.id !== ex.id);
+            saveState();
+            renderExercises();
+            showToast('Exercício removido', '🗑');
+          });
+        });
+
+        // Excluir registro individual de série no histórico
+        document.querySelectorAll('.btn-delete-set').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const ex = workout.exercises.find(e => e.id === btn.dataset.exId);
+            if (!ex) return;
+            ex.history = ex.history.filter(s => s.id !== btn.dataset.setId);
+            saveState();
+            renderExercises();
+            showToast('Registro removido', '✓');
+          });
+        });
+      }
+
+      // ===================================================================
+      // 9. GERENCIAMENTO DE MODAIS (FICHAS, EXERCÍCIOS E BACKUP)
+      // ===================================================================
+      function closeAllModals() {
+        ['modalWorkout', 'modalExercise', 'modalBackup'].forEach((id) => {
+          const el = document.getElementById(id);
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        });
+      }
+
+      document.querySelectorAll('.close-modal').forEach((btn) => {
+        btn.addEventListener('click', closeAllModals);
+      });
+
+      // Modal Criar ou Renomear Ficha
+      function openWorkoutModal(workoutToEdit = null) {
+        const titleEl = document.getElementById('modalWorkoutTitle');
+        const editIdEl = document.getElementById('inputEditWorkoutId');
+        const nameEl = document.getElementById('inputWorkoutName');
+        const submitBtn = document.getElementById('btnSubmitWorkout');
+
+        if (workoutToEdit) {
+          titleEl.textContent = 'Renomear Ficha';
+          editIdEl.value = workoutToEdit.id;
+          nameEl.value = workoutToEdit.name;
+          submitBtn.textContent = 'Salvar Alteração';
+        } else {
+          titleEl.textContent = 'Nova Ficha de Treino';
+          editIdEl.value = '';
+          nameEl.value = '';
+          submitBtn.textContent = 'Criar Ficha';
+        }
+
+        const modal = document.getElementById('modalWorkout');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => nameEl.focus(), 50);
+      }
+
+      document.getElementById('btnRenameActiveWorkout').addEventListener('click', () => {
+        const workout = getActiveWorkout();
+        if (workout) openWorkoutModal(workout);
+      });
+
+      document.getElementById('formWorkout').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('inputEditWorkoutId').value;
+        const name = document.getElementById('inputWorkoutName').value.trim();
+        if (!name) return;
+
+        if (editId) {
+          const target = appState.workouts.find(w => w.id === editId);
+          if (target) target.name = name;
+          saveState();
+          closeAllModals();
+          renderAll();
+          showToast('Ficha renomeada!', '✓');
+        } else {
+          const newWorkout = {
+            id: generateId('treino'),
+            name,
+            completions: [],
+            exercises: []
+          };
+
+          appState.workouts.push(newWorkout);
+          appState.activeWorkoutId = newWorkout.id;
+          saveState();
+          closeAllModals();
+          renderAll();
+          showToast(`Ficha "${name}" criada!`, '✓');
+        }
+      });
+
+      // Botão Concluir / Desfazer Conclusão da Ficha na Semana Atual
+      document.getElementById('btnToggleWorkoutWeekDone').addEventListener('click', () => {
+        const workout = getActiveWorkout();
+        if (!workout) return;
+        if (!Array.isArray(workout.completions)) workout.completions = [];
+
+        const isDone = isWorkoutCompletedThisWeek(workout);
+        if (isDone) {
+          const weekStart = getCurrentWeekStart().getTime();
+          const weekEnd = getCurrentWeekEnd().getTime();
+          workout.completions = workout.completions.filter((isoDate) => {
+            const ts = new Date(isoDate).getTime();
+            return isNaN(ts) || ts < weekStart || ts >= weekEnd;
+          });
+          saveState();
+          renderAll();
+          showToast(`"${workout.name}" voltou para pendente na semana`, '↺');
+        } else {
+          workout.completions.push(new Date().toISOString());
+          saveState();
+          renderAll();
+          showToast(`"${workout.name}" concluída esta semana!`, '✓');
+        }
+      });
+
+      // Excluir Ficha Ativa
+      document.getElementById('btnDeleteActiveWorkout').addEventListener('click', async () => {
+        const workout = getActiveWorkout();
+        if (!workout) return;
+
+        const confirmed = await askConfirm(
+          'Excluir ficha de treino?',
+          `Tem certeza que deseja excluir "${workout.name}" e todos os exercícios dela?`
+        );
+        if (!confirmed) return;
+
+        appState.workouts = appState.workouts.filter(w => w.id !== workout.id);
+        appState.activeWorkoutId = appState.workouts.length ? appState.workouts[0].id : null;
+        saveState();
+        renderAll();
+        showToast('Ficha excluída', '🗑');
+      });
+
+      // Toggle Auto-Iniciar Descanso
+      document.getElementById('toggleAutoRest').addEventListener('change', (e) => {
+        appState.autoStartRest = e.target.checked;
+        saveState();
+        showToast(
+          appState.autoStartRest ? 'Descanso automático ativado' : 'Descanso automático desativado',
+          '⏱'
+        );
+      });
+
+      // Modal Adicionar / Editar Exercício
+      function openExerciseModal(exerciseToEdit = null) {
+        const modal = document.getElementById('modalExercise');
+        const title = document.getElementById('modalExerciseTitle');
+        const inputId = document.getElementById('inputExerciseId');
+        const inputName = document.getElementById('inputExerciseName');
+        const inputSets = document.getElementById('inputExerciseSets');
+        const inputReps = document.getElementById('inputExerciseReps');
+        const inputRest = document.getElementById('inputExerciseRest');
+
+        if (exerciseToEdit) {
+          title.textContent = 'Editar Exercício';
+          inputId.value = exerciseToEdit.id;
+          inputName.value = exerciseToEdit.name;
+          inputSets.value = exerciseToEdit.targetSets;
+          inputReps.value = exerciseToEdit.targetReps;
+          inputRest.value = exerciseToEdit.restSeconds;
+        } else {
+          title.textContent = 'Novo Exercício';
+          inputId.value = '';
+          inputName.value = '';
+          inputSets.value = 4;
+          inputReps.value = '8-12';
+          inputRest.value = 90;
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => inputName.focus(), 50);
+      }
+
+      document.getElementById('btnOpenAddExercise').addEventListener('click', () => {
+        openExerciseModal(null);
+      });
+
+      document.getElementById('formExercise').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const workout = getActiveWorkout();
+        if (!workout) return;
+
+        const id = document.getElementById('inputExerciseId').value;
+        const name = document.getElementById('inputExerciseName').value.trim();
+        const targetSets = parseInt(document.getElementById('inputExerciseSets').value, 10) || 3;
+        const targetReps = document.getElementById('inputExerciseReps').value.trim() || '8-12';
+        const restSeconds = parseInt(document.getElementById('inputExerciseRest').value, 10) || 90;
+
+        if (!name) return;
+
+        if (id) {
+          const existing = workout.exercises.find(ex => ex.id === id);
+          if (existing) {
+            existing.name = name;
+            existing.targetSets = targetSets;
+            existing.targetReps = targetReps;
+            existing.restSeconds = restSeconds;
+          }
+          showToast('Exercício atualizado!', '✓');
+        } else {
+          workout.exercises.push({
+            id: generateId('ex'),
+            name,
+            targetSets,
+            targetReps,
+            restSeconds,
+            note: '',
+            history: []
+          });
+          showToast('Exercício adicionado!', '✓');
+        }
+
+        saveState();
+        closeAllModals();
+        renderExercises();
+      });
+
+      // ===================================================================
+      // 10. BACKUP: EXPORTAR, RESTAURAR E RESETAR DADOS (.JSON)
+      // ===================================================================
+      document.getElementById('btnOpenBackupModal').addEventListener('click', () => {
+        const modal = document.getElementById('modalBackup');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+
+      document.getElementById('btnExportData').addEventListener('click', () => {
+        try {
+          const dataStr = JSON.stringify(appState, null, 2);
+          const blob = new Blob([dataStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+
+          const dateTag = new Date().toISOString().slice(0, 10);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `meu-treino-backup-${dateTag}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+
+          showToast('Backup baixado com sucesso!', '⬇');
+        } catch (err) {
+          showToast('Falha ao exportar backup', '⚠');
+          console.error(err);
+        }
+      });
+
+      document.getElementById('inputImportFile').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const imported = JSON.parse(event.target.result);
+            if (!imported || !Array.isArray(imported.workouts)) {
+              throw new Error('Formato inválido');
+            }
+            imported.workouts.forEach((w) => {
+              if (!Array.isArray(w.completions)) w.completions = [];
+              if (!Array.isArray(w.exercises)) w.exercises = [];
+            });
+            appState = imported;
+            saveState();
+            closeAllModals();
+            renderAll();
+            showToast('Backup restaurado com sucesso!', '✓');
+          } catch (err) {
+            showToast('Arquivo de backup inválido', '⚠');
+            console.error(err);
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btnResetAllData').addEventListener('click', async () => {
+        closeAllModals();
+        const confirmed = await askConfirm(
+          'Restaurar dados iniciais?',
+          'Isso apagará todas as suas fichas e históricos atuais e voltará ao treino de exemplo.'
+        );
+        if (!confirmed) return;
+
+        appState = createDefaultState();
+        saveState();
+        renderAll();
+        showToast('Dados restaurados para o padrão', '✓');
+      });
+
+      // ===================================================================
+      // 11. INICIALIZAÇÃO DO APP
+      // ===================================================================
+      function renderAll() {
+        renderWorkoutTabs();
+        renderExercises();
+      }
+
+      window.addEventListener('load', () => {
+        renderAll();
+        updateTimerUI(false);
+      });
+    })();
+  </script>
+</body>
+</html>
